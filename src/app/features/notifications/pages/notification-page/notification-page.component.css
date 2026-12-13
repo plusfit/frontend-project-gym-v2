@@ -105,3 +105,95 @@
         width: 100%;
     }
 }
+
+/* Work queue */
+.queue-filter {
+    min-width: 11rem;
+}
+
+.queue-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.queue-item--sent {
+    background: #f9fafb;
+}
+
+.queue-item--active {
+    border-color: #0891b2;
+    box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.2);
+}
+
+.queue-warning {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.5rem;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.queue-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.queue-button:focus-visible {
+    outline: 3px solid rgba(8, 145, 178, 0.45);
+    outline-offset: 2px;
+}
+
+.queue-button--send {
+    background: #16a34a;
+    color: #ffffff;
+}
+
+.queue-button--send:hover {
+    background: #15803d;
+}
+
+.queue-button--next {
+    background: #0891b2;
+    color: #ffffff;
+}
+
+.queue-button--next:hover {
+    background: #0e7490;
+}
+
+.queue-button--ghost {
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #374151;
+}
+
+.queue-button--ghost:hover {
+    background: #f3f4f6;
+}
+
+.queue-button--icon {
+    padding: 0.5rem;
+    color: #b91c1c;
+}
+
+.queue-button--icon:hover {
+    background: #fee2e2;
+}
