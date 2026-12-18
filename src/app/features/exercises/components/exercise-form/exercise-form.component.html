@@ -131,7 +131,7 @@
           <div class="flex-1 min-w-[250px]">
             <mat-form-field appearance="outline" class="w-full">
               <mat-label>Seleccionar Tipo</mat-label>
-              <mat-select formControlName="type">
+              <mat-select panelClass="exercise-options" formControlName="type">
                 @for (option of types; track option) {
                   <mat-option [value]="option.value">{{
                     option.viewValue
@@ -152,7 +152,7 @@
                 [formControl]="categoryControl"
                 [matAutocomplete]="auto"
               />
-              <mat-autocomplete autoActiveFirstOption #auto="matAutocomplete">
+              <mat-autocomplete class="exercise-options" autoActiveFirstOption #auto="matAutocomplete">
                 @for (option of categoryOptions$ | async; track option) {
                   <mat-option [value]="option.name">{{
                     option.name
@@ -170,7 +170,7 @@
           <div class="flex-1">
             <mat-form-field appearance="outline" class="w-full">
               <mat-label>Minutos o Repeticiones</mat-label>
-              <mat-select formControlName="cardioMetric">
+              <mat-select panelClass="exercise-options" formControlName="cardioMetric">
                 <mat-option value="minutes">Minutos</mat-option>
                 <mat-option value="reps">Repeticiones</mat-option>
               </mat-select>

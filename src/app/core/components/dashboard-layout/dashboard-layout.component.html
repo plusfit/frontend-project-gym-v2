@@ -21,7 +21,36 @@
 
           <app-navigation [isMenuOpen]="isMenuOpen" class="flex-1 min-h-0 overflow-y-auto"></app-navigation>
         </div>
-        <app-user-area [isMenuOpen]="isMenuOpen"></app-user-area>
+        <div class="sidebar-footer">
+          <button
+            type="button"
+            class="theme-switch"
+            [class.theme-switch--compact]="isMenuOpen"
+            role="switch"
+            [attr.aria-checked]="theme.isDarkMode()"
+            [attr.aria-label]="
+              theme.isDarkMode() ? 'Cambiar a modo claro' : 'Activar modo oscuro'
+            "
+            (click)="theme.toggle()"
+          >
+            <span class="theme-switch__label" [class.hidden]="isMenuOpen">
+              <i
+                [class.ph-moon]="!theme.isDarkMode()"
+                [class.ph-sun]="theme.isDarkMode()"
+                aria-hidden="true"
+              ></i>
+              <span>Modo oscuro</span>
+            </span>
+            <span
+              class="theme-switch__track"
+              [class.theme-switch__track--active]="theme.isDarkMode()"
+              aria-hidden="true"
+            >
+              <span class="theme-switch__thumb"></span>
+            </span>
+          </button>
+          <app-user-area [isMenuOpen]="isMenuOpen"></app-user-area>
+        </div>
       </div>
     </div>
   </nav>

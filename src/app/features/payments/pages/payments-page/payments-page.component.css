@@ -121,3 +121,29 @@
 .hover\:border-primary-300:hover {
   border-color: rgb(147 197 253);
 }
+
+:host-context(html[data-theme="dark"])
+  .bg-gradient-to-r.from-neutral-200.to-neutral-100 {
+  background: linear-gradient(90deg, #0c1e30 0%, #11273b 100%);
+}
+
+:host-context(html[data-theme="dark"])
+  .bg-gradient-to-br.from-primary-500.to-primary-600 {
+  background: linear-gradient(135deg, #1769b7 0%, #078fa3 100%);
+}
+
+:host-context(html[data-theme="dark"]) .bg-primary-100 {
+  background-color: #103b5e !important;
+}
+
+:host-context(html[data-theme="dark"]) .border-primary-500 {
+  border-color: #3c6b8c !important;
+}
+
+:host-context(html[data-theme="dark"]) .hover\:bg-primary-50:hover {
+  background-color: #102b46 !important;
+}
+
+:host-context(html[data-theme="dark"]) .hover\:border-primary-300:hover {
+  border-color: #3b7391 !important;
+}
