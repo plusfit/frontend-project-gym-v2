@@ -30,6 +30,7 @@ import { ScreenRoutineState } from "@features/screenRoutine/state/screenRoutine.
 import { PaymentsState } from "@features/payments/state/payments.state";
 import { NotificationsState } from "@features/notifications/state/notifications.state";
 import { BulkNotificationsState } from "@features/notifications/state/bulk-notifications.state";
+import { CampaignsState } from "@features/notifications/campaigns/state/campaigns.state";
 import { provideServiceWorker } from '@angular/service-worker';
 
 export const appConfig: ApplicationConfig = {
@@ -62,6 +63,7 @@ export const appConfig: ApplicationConfig = {
             PaymentsState,
             NotificationsState,
             BulkNotificationsState,
+            CampaignsState,
         ], {
             developmentMode: true,
         })),
