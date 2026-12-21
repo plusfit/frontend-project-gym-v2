@@ -197,3 +197,8 @@
 .queue-button--icon:hover {
     background: #fee2e2;
 }
+
+/* src/styles.css gives every input a shadow; inside Material fields it shows as an underline. */
+.queue-filter input {
+    box-shadow: none;
+}

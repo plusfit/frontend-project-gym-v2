@@ -2,6 +2,11 @@
   min-width: 10rem;
 }
 
+/* src/styles.css gives every input a shadow; inside Material fields it shows as an underline. */
+.campaign-filter input {
+  box-shadow: none;
+}
+
 .campaign-list {
   display: flex;
   flex-direction: column;

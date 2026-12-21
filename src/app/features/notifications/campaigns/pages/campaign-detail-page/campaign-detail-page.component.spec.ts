@@ -392,4 +392,19 @@ describe("CampaignDetailPageComponent send queue", () => {
     ).toBeFalse();
     expect(el().querySelector("[data-testid='closed-note']")).toBeNull();
   });
+
+  it("keeps the picker checkbox compact and the client name visible despite the global input styles", async () => {
+    await setup({ campaign: campaignFixture(), recipients: [recipientFixture()] });
+    el().style.display = "block";
+    el().style.width = "800px";
+
+    click(el(), "add-button");
+
+    const row = el().querySelector<HTMLElement>("[data-testid='picker-row']")!;
+    const checkbox = row.querySelector<HTMLElement>("input[type='checkbox']")!;
+    const name = row.querySelector<HTMLElement>(".recipient-name")!;
+    expect(checkbox.getBoundingClientRect().width).toBeLessThan(24);
+    expect(getComputedStyle(checkbox).boxShadow).toBe("none");
+    expect(name.getBoundingClientRect().width).toBeGreaterThan(20);
+  });
 });
