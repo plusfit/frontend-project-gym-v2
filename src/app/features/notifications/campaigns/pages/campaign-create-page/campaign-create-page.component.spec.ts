@@ -1,0 +1,138 @@
+import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { Router, provideRouter } from "@angular/router";
+import { SnackBarService } from "@core/services/snackbar.service";
+import { NgxsModule } from "@ngxs/store";
+import { of } from "rxjs";
+import { ClientService } from "../../../../client/services/client.service";
+import { CampaignService } from "../../services/campaign.service";
+import { CampaignsState } from "../../state/campaigns.state";
+import { campaignFixture } from "../../testing/campaign.fixtures";
+import { CampaignCreatePageComponent } from "./campaign-create-page.component";
+
+describe("CampaignCreatePageComponent", () => {
+  let fixture: ComponentFixture<CampaignCreatePageComponent>;
+  let component: CampaignCreatePageComponent;
+  let service: jasmine.SpyObj<CampaignService>;
+  let clientService: jasmine.SpyObj<ClientService>;
+
+  beforeEach(async () => {
+    service = jasmine.createSpyObj("CampaignService", ["create"]);
+    clientService = jasmine.createSpyObj("ClientService", ["getClientsByName"]);
+    clientService.getClientsByName.and.returnValue(
+      of({
+        data: {
+          data: [
+            { _id: "a", userInfo: { name: "Ana Pérez", phone: "099111111" } },
+            { _id: "b", userInfo: { name: "Beto" } },
+          ],
+          total: 2,
+        },
+      }),
+    );
+
+    await TestBed.configureTestingModule({
+      imports: [CampaignCreatePageComponent, NgxsModule.forRoot([CampaignsState])],
+      providers: [
+        provideRouter([]),
+        { provide: CampaignService, useValue: service },
+        { provide: ClientService, useValue: clientService },
+        {
+          provide: SnackBarService,
+          useValue: jasmine.createSpyObj("SnackBarService", ["showError", "showSuccess"]),
+        },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(CampaignCreatePageComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  const el = (): HTMLElement => fixture.nativeElement;
+
+  function fill(): void {
+    component.title = "Pagos de diciembre";
+    component.reason = "overdue_payment";
+    component.message = "Hola {nombre}, te recordamos el pago";
+    fixture.detectChanges();
+  }
+
+  it("previews the message with {nombre} replaced", () => {
+    component.message = "Hola {nombre}!";
+    fixture.detectChanges();
+    expect(el().querySelector("[data-testid='message-preview']")!.textContent).toContain(
+      "Hola Ana!",
+    );
+  });
+
+  it("cannot create without title, reason, message and recipients", () => {
+    expect(component.canCreate).toBeFalse();
+    fill();
+    expect(component.recipientCount).toBe(2);
+    expect(component.canCreate).toBeTrue();
+    component.title = " ";
+    expect(component.canCreate).toBeFalse();
+  });
+
+  it("sends the bulk-send filters in filter mode", () => {
+    fill();
+    el().querySelector<HTMLInputElement>(".filter-chip input[type='checkbox']")!.click();
+    fixture.detectChanges();
+
+    expect(clientService.getClientsByName).toHaveBeenCalledWith(
+      1,
+      1000,
+      "",
+      "",
+      jasmine.anything(),
+      "",
+      true,
+      false,
+      false,
+    );
+    expect(component.buildRequest()).toEqual({
+      title: "Pagos de diciembre",
+      reason: "overdue_payment",
+      messageTemplate: "Hola {nombre}, te recordamos el pago",
+      filters: { searchQ: "", withoutPlan: true, disabled: false, overdue: false },
+    });
+  });
+
+  it("sends exactly the picked client ids in manual mode and shows skipped after creating", () => {
+    fill();
+    el().querySelector<HTMLInputElement>("[data-testid='mode-manual']")!.click();
+    fixture.detectChanges();
+    const rows = el().querySelectorAll<HTMLElement>(
+      "[data-testid='picker-row'] input[type='checkbox']",
+    );
+    rows[0].click();
+    rows[1].click();
+    fixture.detectChanges();
+
+    service.create.and.returnValue(
+      of({
+        campaign: campaignFixture({
+          id: "c7",
+          counts: { total: 1, sent: 0, pending: 1, removed: 0 },
+        }),
+        skipped: [{ clientId: "b", name: "Beto", reason: "no_phone" }],
+      }),
+    );
+    el().querySelector<HTMLButtonElement>("[data-testid='create-button']")!.click();
+    fixture.detectChanges();
+
+    expect(service.create).toHaveBeenCalledWith({
+      title: "Pagos de diciembre",
+      reason: "overdue_payment",
+      messageTemplate: "Hola {nombre}, te recordamos el pago",
+      clientIds: ["a", "b"],
+    });
+    const skipped = el().querySelector("[data-testid='skipped-list']")!;
+    expect(skipped.textContent).toContain("Beto");
+    expect(skipped.textContent).toContain("Sin teléfono registrado");
+
+    const navigate = spyOn(TestBed.inject(Router), "navigate");
+    el().querySelector<HTMLButtonElement>("[data-testid='go-to-detail']")!.click();
+    expect(navigate).toHaveBeenCalledWith(["/notificaciones", "c7"]);
+  });
+});

@@ -1,0 +1,115 @@
+<section class="bg-gradient-to-br from-blue-50 to-cyan-100 min-h-screen pt-8 pb-6 px-4">
+  <div class="max-w-7xl mx-auto flex flex-col space-y-6">
+    <div class="w-full overflow-hidden rounded-xl shadow-xl border border-gray-200">
+      <div class="bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 bg-white bg-opacity-20 rounded-xl flex items-center justify-center">
+            <i class="ph-bell text-white" style="font-size: 32px" aria-hidden="true"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-white tracking-tight text-3xl">Notificaciones</h3>
+            <p class="text-blue-50 text-sm">Cada notificación tiene su lista de clientes. Se envían uno a uno desde tu WhatsApp.</p>
+          </div>
+        </div>
+        <button type="button" class="campaign-button campaign-button--primary" data-testid="new-campaign" (click)="create()">
+          <i class="ph-plus" aria-hidden="true"></i>
+          Nueva notificación
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden">
+      <form [formGroup]="filtersForm" class="p-6 border-b border-gray-200 bg-gray-50 flex flex-wrap items-center gap-3">
+        <mat-form-field appearance="outline" class="campaign-filter">
+          <mat-label>Estado</mat-label>
+          <mat-select formControlName="status">
+            @for (option of statusOptions; track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="campaign-filter">
+          <mat-label>Motivo</mat-label>
+          <mat-select formControlName="reason">
+            @for (option of reasonOptions; track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="campaign-filter">
+          <mat-label>Origen</mat-label>
+          <mat-select formControlName="source">
+            @for (option of sourceOptions; track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="campaign-filter">
+          <mat-label>Desde</mat-label>
+          <input matInput type="date" formControlName="from" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="campaign-filter">
+          <mat-label>Hasta</mat-label>
+          <input matInput type="date" formControlName="to" />
+        </mat-form-field>
+
+        <button type="button" class="campaign-button campaign-button--ghost" (click)="clearFilters()">Limpiar filtros</button>
+      </form>
+
+      <div class="p-6">
+        @if (loading && items.length === 0) {
+          <p class="text-gray-500 text-center py-8" role="status">Cargando notificaciones…</p>
+        } @else if (error) {
+          <p class="text-red-600 text-center py-8" role="alert">{{ error }}</p>
+        } @else if (items.length === 0) {
+          <p class="text-gray-500 text-center py-8" data-testid="campaigns-empty">No hay notificaciones para estos filtros.</p>
+        } @else {
+          <ul class="campaign-list">
+            @for (campaign of items; track campaign.id) {
+              <li>
+                <a
+                  class="campaign-card"
+                  [class.campaign-card--closed]="campaign.status === 'closed'"
+                  [routerLink]="['/notificaciones', campaign.id]"
+                  data-testid="campaign-card"
+                >
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="campaign-title" data-testid="campaign-title">{{ campaign.title }}</span>
+                    <span class="pill pill--reason">{{ reasonLabel(campaign.reason) }}</span>
+                    <span class="pill" [class.pill--auto]="campaign.source === 'automatic'" data-testid="campaign-source">
+                      {{ sourceLabel(campaign.source) }}
+                    </span>
+                    <span
+                      class="pill"
+                      [class.pill--open]="campaign.status === 'open'"
+                      [class.pill--closed]="campaign.status === 'closed'"
+                      data-testid="campaign-status"
+                    >
+                      {{ statusLabel(campaign.status) }}
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600">
+                    <span>
+                      {{ campaign.createdAt | date: "dd/MM/yyyy HH:mm" }}
+                      @if (campaign.createdBy?.name) {
+                        · {{ campaign.createdBy?.name }}
+                      }
+                    </span>
+                    <span class="font-medium text-gray-800" data-testid="campaign-progress">{{ progressLabel(campaign.counts) }}</span>
+                  </div>
+                  <div class="progress" aria-hidden="true">
+                    <div class="progress__bar" [style.width.%]="progressPercent(campaign.counts)"></div>
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </div>
+</section>

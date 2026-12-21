@@ -1,0 +1,120 @@
+<section class="bg-gradient-to-br from-blue-50 to-cyan-100 min-h-screen pt-8 pb-6 px-4">
+  <div class="max-w-5xl mx-auto flex flex-col space-y-6">
+    <div class="flex items-center gap-3">
+      <a routerLink="/notificaciones" class="campaign-button campaign-button--ghost">
+        <i class="ph-arrow-left" aria-hidden="true"></i>
+        Volver
+      </a>
+      <h2 class="text-2xl font-bold text-gray-900">Nueva notificación</h2>
+    </div>
+
+    @if (created) {
+      <section class="step-panel" aria-labelledby="campaign-created-title" data-testid="create-result">
+        <h3 id="campaign-created-title" class="step-title">
+          <i class="ph-check-circle text-green-600" aria-hidden="true"></i>
+          "{{ created.title }}" quedó creada con {{ created.counts.total }} clientes
+        </h3>
+
+        @if (skipped.length > 0) {
+          <div class="warning-box" data-testid="skipped-list">
+            <p>
+              <i class="ph-warning" aria-hidden="true"></i>
+              {{ skipped.length }} {{ skipped.length === 1 ? "cliente no se agregó" : "clientes no se agregaron" }}:
+            </p>
+            <ul class="skipped-list">
+              @for (item of skipped; track item.clientId) {
+                <li>
+                  <strong>{{ item.name || item.clientId }}</strong>
+                  <span>{{ skipReasonLabel(item.reason) }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        } @else {
+          <p class="step-help" data-testid="skipped-none">Todos los clientes elegidos quedaron en la lista.</p>
+        }
+
+        <div class="step-actions">
+          <button type="button" class="primary" data-testid="go-to-detail" (click)="goToDetail()">Ir a enviar</button>
+        </div>
+      </section>
+    } @else {
+      <section class="step-panel" aria-labelledby="campaign-data-title">
+        <h3 id="campaign-data-title" class="step-title">Datos de la notificación</h3>
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Título</span>
+            <input type="text" maxlength="120" placeholder="Ej.: Recordatorio de pago de diciembre" data-testid="title-input" [(ngModel)]="title" />
+          </label>
+          <label class="form-field">
+            <span>Motivo</span>
+            <select data-testid="reason-select" [(ngModel)]="reason">
+              <option value="" disabled>Elegí un motivo</option>
+              @for (option of reasons; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="step-panel" aria-labelledby="campaign-message-title">
+        <h3 id="campaign-message-title" class="step-title">Mensaje</h3>
+        <p class="step-help">
+          Es el mensaje que se abre en WhatsApp para cada cliente. Usá <code>*negrita*</code>, <code>_cursiva_</code> y
+          <code>{{ NAME_TOKEN }}</code>, que se reemplaza por el nombre de cada cliente.
+        </p>
+
+        <div class="compose-grid">
+          <div class="compose-editor">
+            <div class="compose-toolbar">
+              <button type="button" class="token-button" (click)="insertNameToken()" title="Inserta el nombre del cliente en el mensaje">
+                <i class="ph-user-circle-plus" aria-hidden="true"></i>
+                Insertar {{ NAME_TOKEN }}
+              </button>
+            </div>
+            <label class="message-field">
+              <span class="visually-hidden">Mensaje</span>
+              <textarea #composeArea rows="10" placeholder="Hola {nombre}, …" data-testid="message-input" [(ngModel)]="message"></textarea>
+            </label>
+            <p class="char-count">{{ message.length }} / 4096 caracteres</p>
+          </div>
+
+          <aside class="compose-preview" aria-label="Vista previa del mensaje">
+            <span class="preview-title">
+              <i class="ph-device-mobile" aria-hidden="true"></i>
+              Vista previa
+            </span>
+            <div class="chat-mock">
+              <div class="chat-bubble">
+                @if (message.trim().length > 0) {
+                  <span class="bubble-body" data-testid="message-preview" [innerHTML]="previewMessage | whatsappFormat"></span>
+                } @else {
+                  <span class="bubble-placeholder">Escribí el mensaje y lo ves acá como en WhatsApp…</span>
+                }
+                <span class="bubble-meta" aria-hidden="true">12:00 <i class="ph-checks"></i></span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="step-panel" aria-labelledby="campaign-recipients-title">
+        <h3 id="campaign-recipients-title" class="step-title">Destinatarios</h3>
+        <p class="step-help">La lista queda fija al crear la notificación. Después podés sumar o quitar clientes.</p>
+        <app-recipient-picker (valueChange)="onRecipientsChange($event)"></app-recipient-picker>
+      </section>
+
+      <div class="step-actions">
+        <a routerLink="/notificaciones" class="secondary">Cancelar</a>
+        <button type="button" class="primary" data-testid="create-button" [disabled]="!canCreate" (click)="create()">
+          @if (creating) {
+            Creando…
+          } @else {
+            Crear notificación para {{ recipientCount }} {{ recipientCount === 1 ? "cliente" : "clientes" }}
+          }
+        </button>
+      </div>
+    }
+  </div>
+</section>
