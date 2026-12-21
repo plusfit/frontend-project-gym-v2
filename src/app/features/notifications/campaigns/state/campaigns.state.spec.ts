@@ -223,13 +223,99 @@ describe("CampaignsState", () => {
     loadDetail();
     const updated = detail();
     updated.recipients.push(recipientFixture({ id: "r3", clientId: "cl3", name: "Caro" }));
-    service.addRecipients.and.returnValue(of(updated));
+    service.addRecipients.and.returnValue(of({ ...updated, skipped: [] }));
 
     store.dispatch(new AddCampaignRecipients("c1", ["cl3"]));
 
     expect(service.addRecipients).toHaveBeenCalledWith("c1", ["cl3"]);
     expect(store.selectSnapshot(CampaignsState.detail)!.recipients.length).toBe(3);
     expect(store.selectSnapshot(CampaignsState.items)[0].counts.total).toBe(3);
+  });
+
+  it("keeps the clients the backend skipped when adding recipients", () => {
+    loadDetail();
+    const updated = detail();
+    service.addRecipients.and.returnValue(
+      of({ ...updated, skipped: [{ clientId: "cl8", name: null, reason: "invalid_phone" }] }),
+    );
+
+    store.dispatch(new AddCampaignRecipients("c1", ["cl8"]));
+
+    expect(store.selectSnapshot(CampaignsState.addSkipped)).toEqual([
+      { clientId: "cl8", name: null, reason: "invalid_phone" },
+    ]);
+    expect("skipped" in (store.selectSnapshot(CampaignsState.detail) as object)).toBeFalse();
+  });
+
+  it("on 409 removing a sent recipient explains it in Spanish, resyncs and does not fail", () => {
+    loadDetail();
+    const fresh = detail();
+    fresh.recipients[0] = {
+      ...fresh.recipients[0],
+      status: "sent",
+      sentAt: "2026-12-21T12:00:00Z",
+    };
+    service.get.and.returnValue(of(fresh));
+    service.removeRecipient.and.returnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: "A sent recipient cannot be removed" },
+          }),
+      ),
+    );
+
+    let failed = false;
+    store.dispatch(new RemoveCampaignRecipient("c1", "r1")).subscribe({
+      error: () => {
+        failed = true;
+      },
+    });
+
+    expect(failed).toBeFalse();
+    expect(snackbar.showError).toHaveBeenCalledWith(
+      "No se puede quitar",
+      "Ya se le envió el mensaje. Deshacé el envío antes de quitarlo de la lista.",
+    );
+    expect(service.get).toHaveBeenCalledTimes(2);
+    expect(recipient("r1").status).toBe("sent");
+    expect(store.selectSnapshot(CampaignsState.busyIds)).toEqual([]);
+  });
+
+  it("on 409 marking a removed recipient as sent explains it in Spanish and resyncs", () => {
+    loadDetail();
+    const fresh = detail();
+    fresh.recipients[0] = { ...fresh.recipients[0], status: "removed" };
+    service.get.and.returnValue(of(fresh));
+    service.markSent.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+
+    let failed = false;
+    store.dispatch(new MarkCampaignRecipientSent("c1", "r1")).subscribe({
+      error: () => {
+        failed = true;
+      },
+    });
+
+    expect(failed).toBeFalse();
+    expect(snackbar.showError).toHaveBeenCalledWith(
+      "No se puede registrar el envío",
+      "Este cliente fue quitado de la lista. Restauralo para registrar el envío.",
+    );
+    expect(recipient("r1").status).toBe("removed");
+    expect(store.selectSnapshot(CampaignsState.detail)!.campaign.counts.removed).toBe(1);
+  });
+
+  it("shows a Spanish message, not the server text, for other errors", () => {
+    loadDetail();
+    service.removeRecipient.and.returnValue(
+      throwError(
+        () => new HttpErrorResponse({ status: 500, error: { message: "Internal error" } }),
+      ),
+    );
+    store.dispatch(new RemoveCampaignRecipient("c1", "r1")).subscribe({ error: () => undefined });
+    expect(snackbar.showError).toHaveBeenCalledWith("Error", "No se pudo quitar al cliente.");
+    expect(recipient("r1").status).toBe("pending");
   });
 
   it("closes and reopens, updating detail and list", () => {

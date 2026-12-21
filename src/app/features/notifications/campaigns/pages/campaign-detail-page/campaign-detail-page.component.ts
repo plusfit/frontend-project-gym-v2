@@ -14,6 +14,7 @@ import {
   Campaign,
   CampaignDetail,
   CampaignRecipientDetail,
+  CampaignSkipped,
 } from "../../interface/campaign.interface";
 import {
   AddCampaignRecipients,
@@ -35,6 +36,7 @@ import {
   progressLabel,
   progressPercent,
   reasonLabel,
+  skipReasonLabel,
   sourceLabel,
   statusLabel,
 } from "../../utils/campaign.util";
@@ -65,6 +67,8 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
   now = new Date();
 
   addingOpen = false;
+  /** Clients the last "agregar clientes" could not add, shown until dismissed. */
+  addSkipped: CampaignSkipped[] = [];
   toAdd: RecipientPickerValue | null = null;
   adding = false;
 
@@ -119,6 +123,7 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.campaignId = params.get("id") ?? "";
       this.activeId = null;
+      this.addSkipped = [];
       if (this.campaignId) this.reload();
     });
   }
@@ -200,6 +205,11 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
   openAdd(): void {
     this.addingOpen = true;
     this.toAdd = null;
+    this.addSkipped = [];
+  }
+
+  dismissAddSkipped(): void {
+    this.addSkipped = [];
   }
 
   cancelAdd(): void {
@@ -225,7 +235,9 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
       .pipe(catchError(() => of(null)))
       .subscribe((result) => {
         this.adding = false;
-        if (result !== null) this.cancelAdd();
+        if (result === null) return;
+        this.addSkipped = this.store.selectSnapshot(CampaignsState.addSkipped);
+        this.cancelAdd();
       });
   }
 
@@ -250,6 +262,7 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
   }
 
   reasonLabel = reasonLabel;
+  skipReasonLabel = skipReasonLabel;
   sourceLabel = sourceLabel;
   statusLabel = statusLabel;
   progressLabel = progressLabel;

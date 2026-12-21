@@ -241,6 +241,7 @@ describe("CampaignDetailPageComponent send queue", () => {
           recipientFixture(),
           recipientFixture({ id: "r9", clientId: "cl9", name: "Nuevo" }),
         ],
+        skipped: [],
       }),
     );
 
@@ -255,5 +256,86 @@ describe("CampaignDetailPageComponent send queue", () => {
     expect(service.addRecipients).toHaveBeenCalledWith("c1", ["cl9"]);
     expect(items().length).toBe(2);
     expect(el().querySelector("[data-testid='add-panel']")).toBeNull();
+  });
+  it("shows the clients that could not be added and lets the user dismiss it", async () => {
+    await setup({ campaign: campaignFixture(), recipients: [recipientFixture()] });
+    service.addRecipients.and.returnValue(
+      of({
+        campaign: campaignFixture(),
+        recipients: [recipientFixture()],
+        skipped: [{ clientId: "cl9", name: "Nuevo", reason: "no_phone" }],
+      }),
+    );
+
+    click(el(), "add-button");
+    const rows = Array.from(el().querySelectorAll<HTMLElement>("[data-testid='picker-row']"));
+    rows[1].querySelector<HTMLInputElement>("input[type='checkbox']")!.click();
+    fixture.detectChanges();
+    click(el(), "confirm-add");
+
+    const box = el().querySelector("[data-testid='add-skipped']")!;
+    expect(box.textContent).toContain("1 cliente no se agregó");
+    expect(box.textContent).toContain("Nuevo");
+    expect(box.textContent).toContain("Sin teléfono registrado");
+
+    box.querySelector<HTMLButtonElement>("button")!.click();
+    fixture.detectChanges();
+    expect(el().querySelector("[data-testid='add-skipped']")).toBeNull();
+  });
+
+  it("keeps the queue working when mark-sent answers 409 for a removed recipient", async () => {
+    await setup({
+      campaign: campaignFixture(),
+      recipients: [
+        recipientFixture(),
+        recipientFixture({ id: "r2", clientId: "cl2", name: "Beto" }),
+      ],
+    });
+    spyOn(window, "open");
+    service.get.and.returnValue(
+      of({
+        campaign: campaignFixture(),
+        recipients: [
+          recipientFixture({ status: "removed" }),
+          recipientFixture({ id: "r2", clientId: "cl2", name: "Beto" }),
+        ],
+      }),
+    );
+    service.markSent.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+
+    click(items()[0], "send-button");
+
+    expect(snackbar.showError).toHaveBeenCalledWith(
+      "No se puede registrar el envío",
+      "Este cliente fue quitado de la lista. Restauralo para registrar el envío.",
+    );
+    expect(items()[0].querySelector("[data-testid='restore-button']")).not.toBeNull();
+    expect(
+      items()[1].querySelector<HTMLButtonElement>("[data-testid='send-button']")!.disabled,
+    ).toBeFalse();
+
+    click(el(), "next-button");
+    expect(component.activeId).toBe("r2");
+  });
+
+  it("keeps the queue working when remove answers 409 for a sent recipient", async () => {
+    await setup({ campaign: campaignFixture(), recipients: [recipientFixture()] });
+    service.get.and.returnValue(
+      of({
+        campaign: campaignFixture(),
+        recipients: [recipientFixture({ status: "sent", sentAt: new Date().toISOString() })],
+      }),
+    );
+    service.removeRecipient.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 409 })),
+    );
+
+    click(items()[0], "remove-button");
+
+    expect(snackbar.showError).toHaveBeenCalledWith(
+      "No se puede quitar",
+      "Ya se le envió el mensaje. Deshacé el envío antes de quitarlo de la lista.",
+    );
+    expect(items()[0].querySelector("[data-testid='undo-button']")).not.toBeNull();
   });
 });

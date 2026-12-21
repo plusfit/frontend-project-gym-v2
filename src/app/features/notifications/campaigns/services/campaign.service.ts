@@ -4,6 +4,7 @@ import { Observable } from "rxjs";
 import { map } from "rxjs/operators";
 import { environment } from "../../../../../environments/environment";
 import {
+  AddRecipientsResponse,
   Campaign,
   CampaignDetail,
   CampaignListQuery,
@@ -65,10 +66,18 @@ export class CampaignService {
     );
   }
 
-  addRecipients(id: string, clientIds: string[]): Observable<CampaignDetail> {
+  /** Idempotent; clients without a valid phone come back in `skipped`. */
+  addRecipients(id: string, clientIds: string[]): Observable<AddRecipientsResponse> {
     return this.http
-      .post<MaybeEnvelope<CampaignDetail>>(`${this.baseUrl}/${id}/recipients`, { clientIds })
-      .pipe(map((response) => unwrapEnvelope(response)));
+      .post<MaybeEnvelope<AddRecipientsResponse>>(`${this.baseUrl}/${id}/recipients`, {
+        clientIds,
+      })
+      .pipe(
+        map((response) => {
+          const body = unwrapEnvelope(response);
+          return { ...body, skipped: body.skipped ?? [] };
+        }),
+      );
   }
 
   removeRecipient(id: string, rid: string): Observable<RecipientMutationResult> {

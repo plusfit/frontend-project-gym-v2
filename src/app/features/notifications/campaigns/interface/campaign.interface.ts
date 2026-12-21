@@ -102,7 +102,7 @@ export type CampaignSkipReason = "not_found" | "no_phone" | "invalid_phone" | "d
 
 export interface CampaignSkipped {
   clientId: string;
-  name?: string;
+  name?: string | null;
   reason: CampaignSkipReason;
 }
 
@@ -116,6 +116,11 @@ export interface CreateCampaignRequest {
 
 export interface CreateCampaignResponse {
   campaign: Campaign;
+  skipped: CampaignSkipped[];
+}
+
+/** POST /:id/recipients: the updated detail plus the clients that could not be added. */
+export interface AddRecipientsResponse extends CampaignDetail {
   skipped: CampaignSkipped[];
 }
 

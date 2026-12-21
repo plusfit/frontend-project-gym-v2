@@ -89,6 +89,27 @@
           </div>
         }
 
+        @if (addSkipped.length > 0) {
+          <div class="p-6 border-b border-gray-200 bg-amber-50 space-y-2" role="status" data-testid="add-skipped">
+            <div class="flex items-start justify-between gap-2">
+              <p class="font-semibold text-amber-900">
+                <i class="ph-warning" aria-hidden="true"></i>
+                {{ addSkipped.length }} {{ addSkipped.length === 1 ? "cliente no se agregó" : "clientes no se agregaron" }}:
+              </p>
+              <button type="button" class="campaign-button campaign-button--icon" aria-label="Cerrar aviso" (click)="dismissAddSkipped()">
+                <i class="ph-x" aria-hidden="true"></i>
+              </button>
+            </div>
+            <ul class="space-y-1 text-sm text-amber-900">
+              @for (item of addSkipped; track item.clientId) {
+                <li>
+                  <strong>{{ item.name || item.clientId }}</strong> · {{ skipReasonLabel(item.reason) }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
         <div class="p-6">
           @if (recipients.length === 0) {
             <p class="text-gray-500 text-center py-8" data-testid="recipients-empty">Esta notificación todavía no tiene clientes.</p>

@@ -39,6 +39,8 @@ export interface CampaignsStateModel {
   creating: boolean;
   created: Campaign | null;
   skipped: CampaignSkipped[];
+  /** Clients the last "agregar clientes" could not add. */
+  addSkipped: CampaignSkipped[];
   /** Recipients whose undo the server rejected with 409: hide the action. */
   undoExpiredIds: string[];
   /** Recipients with a request in flight, to disable their buttons. */
@@ -55,6 +57,7 @@ export const CAMPAIGNS_DEFAULTS: CampaignsStateModel = {
   creating: false,
   created: null,
   skipped: [],
+  addSkipped: [],
   undoExpiredIds: [],
   busyIds: [],
 };
@@ -122,6 +125,11 @@ export class CampaignsState {
   @Selector()
   static skipped(state: CampaignsStateModel): CampaignSkipped[] {
     return state.skipped;
+  }
+
+  @Selector()
+  static addSkipped(state: CampaignsStateModel): CampaignSkipped[] {
+    return state.addSkipped;
   }
 
   @Selector()
@@ -193,7 +201,7 @@ export class CampaignsState {
         ctx.patchState({ creating: false });
         this.snackbar.showError(
           "Error",
-          error?.error?.message || "No se pudo crear la notificación.",
+          "No se pudo crear la notificación. Revisá los datos e intentá de nuevo.",
         );
         return throwError(() => error);
       }),
@@ -207,9 +215,11 @@ export class CampaignsState {
 
   @Action(AddCampaignRecipients)
   addRecipients(ctx: StateContext<CampaignsStateModel>, action: AddCampaignRecipients) {
+    ctx.patchState({ addSkipped: [] });
     return this.campaignService.addRecipients(action.campaignId, action.clientIds).pipe(
-      tap((detail) => {
+      tap(({ skipped, ...detail }) => {
         this.applyDetail(ctx, detail);
+        ctx.patchState({ addSkipped: skipped ?? [] });
         this.snackbar.showSuccess("Clientes agregados", "La lista de destinatarios se actualizó");
       }),
       catchError((error) => {
@@ -227,6 +237,11 @@ export class CampaignsState {
       this.campaignService.removeRecipient(action.campaignId, action.recipientId),
       { status: "removed" },
       "No se pudo quitar al cliente.",
+      {
+        title: "No se puede quitar",
+        message: "Ya se le envió el mensaje. Deshacé el envío antes de quitarlo de la lista.",
+        campaignId: action.campaignId,
+      },
     );
   }
 
@@ -249,6 +264,11 @@ export class CampaignsState {
       this.campaignService.markSent(action.campaignId, action.recipientId),
       { status: "sent", sentAt: new Date().toISOString() },
       "No se pudo registrar el envío. Intentá de nuevo.",
+      {
+        title: "No se puede registrar el envío",
+        message: "Este cliente fue quitado de la lista. Restauralo para registrar el envío.",
+        campaignId: action.campaignId,
+      },
     );
   }
 
@@ -313,12 +333,20 @@ export class CampaignsState {
     request: Observable<RecipientMutationResult>,
     fallback: Partial<CampaignRecipientDetail>,
     errorMessage: string,
+    conflict?: { title: string; message: string; campaignId: string },
   ) {
     this.setBusy(ctx, recipientId, true);
     return request.pipe(
       tap((result) => this.applyRecipientResult(ctx, recipientId, result, fallback)),
       catchError((error) => {
-        this.snackbar.showError("Error", error?.error?.message || errorMessage);
+        if (conflict && error instanceof HttpErrorResponse && error.status === 409) {
+          // The recipient changed under us (e.g. another staff member): explain
+          // it, resync the list and keep the queue usable instead of failing.
+          this.snackbar.showError(conflict.title, conflict.message);
+          this.resync(ctx, conflict.campaignId);
+          return EMPTY;
+        }
+        this.snackbar.showError("Error", errorMessage);
         return throwError(() => error);
       }),
       finalize(() => this.setBusy(ctx, recipientId, false)),
@@ -348,7 +376,7 @@ export class CampaignsState {
         this.snackbar.showSuccess(successTitle, "");
       }),
       catchError((error) => {
-        this.snackbar.showError("Error", error?.error?.message || errorMessage);
+        this.snackbar.showError("Error", errorMessage);
         return throwError(() => error);
       }),
     );
@@ -408,6 +436,16 @@ export class CampaignsState {
       // Counts always follow the recipients actually loaded.
       this.applyDetail(ctx, detail);
     }
+  }
+
+  /** Reloads the detail quietly so the queue reflects the server again. */
+  private resync(ctx: StateContext<CampaignsStateModel>, campaignId: string): void {
+    this.campaignService
+      .get(campaignId)
+      .pipe(catchError(() => EMPTY))
+      .subscribe((detail) => {
+        if (ctx.getState().detail?.campaign.id === campaignId) this.applyDetail(ctx, detail);
+      });
   }
 
   private setBusy(ctx: StateContext<CampaignsStateModel>, id: string, busy: boolean): void {
