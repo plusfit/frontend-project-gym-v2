@@ -1,0 +1,378 @@
+<section
+  class="bg-gradient-to-br from-blue-50 to-cyan-100 min-h-screen pt-8 pb-6 px-4"
+>
+  <div class="max-w-7xl mx-auto flex flex-col space-y-6">
+    <!-- Premium Header Section -->
+    <div
+      class="w-full overflow-hidden rounded-xl shadow-xl border border-gray-200"
+    >
+      <div
+        class="bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-6 border-b border-gray-200 relative overflow-hidden"
+      >
+        <div class="relative flex items-center justify-between">
+          <div class="flex items-center space-x-4">
+            <div
+              class="w-20 h-20 bg-white bg-opacity-20 rounded-xl flex items-center justify-center backdrop-blur-sm shadow-lg animate-pulse"
+            >
+              <i
+                class="ph-chat-circle-text text-white"
+                style="font-size: 40px"
+              ></i>
+            </div>
+
+            <div class="flex flex-col">
+              <div class="flex items-center space-x-3 mb-2">
+                <h3
+                  class="font-bold text-white tracking-tight"
+                  style="font-size: 2.5rem; line-height: 1.2"
+                >
+                  Feedback de clientes
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Refresh Button -->
+          <div class="flex items-center space-x-3">
+            <button
+              class="bg-white bg-opacity-20 hover:bg-opacity-30 backdrop-blur-sm text-white border-white border-opacity-30 shadow-lg transition-all duration-300 hover:scale-105 font-bold py-3 px-6 rounded-lg flex items-center space-x-2"
+              (click)="refreshData()"
+            >
+              <i class="ph-arrow-clockwise text-white text-lg"></i>
+              <span>Actualizar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter and Table Section -->
+    <div
+      class="bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden"
+    >
+      <!-- Filter Section -->
+      <div
+        class="p-6 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-100"
+      >
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <div
+              class="w-10 h-10 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center"
+            >
+              <i class="ph-funnel text-white" style="font-size: 20px"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900">Filtros de Búsqueda</h3>
+          </div>
+          <button
+            mat-stroked-button
+            (click)="clearFilters()"
+            class="flex items-center justify-center space-x-2 border-2 border-gray-300 text-gray-700 hover:bg-gray-50 rounded-lg transition-colors duration-200 px-3 py-2"
+          >
+            <mat-icon style="font-size: 16px">clear</mat-icon>
+            <span class="text-sm">Limpiar Filtros</span>
+          </button>
+        </div>
+
+        <!-- Search (cliente o comentario) -->
+        <div class="mb-4">
+          <app-filter-bar (formValues)="onSearch($event)"></app-filter-bar>
+        </div>
+
+        <div
+          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end"
+        >
+          <!-- Estado -->
+          <mat-form-field appearance="outline" class="col-span-1">
+            <mat-label>Estado</mat-label>
+            <mat-select [formControl]="statusControl">
+              <mat-option
+                *ngFor="let option of statusOptions"
+                [value]="option.value"
+              >
+                {{ option.label }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <!-- Categoría -->
+          <mat-form-field appearance="outline" class="col-span-1">
+            <mat-label>Categoría</mat-label>
+            <mat-select [formControl]="categoryControl">
+              <mat-option
+                *ngFor="let option of categoryOptions"
+                [value]="option.value"
+              >
+                {{ option.label }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <!-- Nota -->
+          <mat-form-field appearance="outline" class="col-span-1">
+            <mat-label>Nota</mat-label>
+            <mat-select [formControl]="ratingControl">
+              <mat-option
+                *ngFor="let option of ratingOptions"
+                [value]="option.value"
+              >
+                {{ option.label }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <!-- Fecha Desde -->
+          <mat-form-field appearance="outline" class="col-span-1">
+            <mat-label>Fecha Desde</mat-label>
+            <input
+              matInput
+              [matDatepicker]="dateFromPicker"
+              [formControl]="dateFromControl"
+              class="text-gray-700"
+              readonly
+            />
+            <mat-datepicker-toggle
+              matSuffix
+              [for]="dateFromPicker"
+            ></mat-datepicker-toggle>
+            <mat-datepicker #dateFromPicker></mat-datepicker>
+          </mat-form-field>
+
+          <!-- Fecha Hasta -->
+          <mat-form-field appearance="outline" class="col-span-1">
+            <mat-label>Fecha Hasta</mat-label>
+            <input
+              matInput
+              [matDatepicker]="dateToPicker"
+              [formControl]="dateToControl"
+              class="text-gray-700"
+              readonly
+            />
+            <mat-datepicker-toggle
+              matSuffix
+              [for]="dateToPicker"
+            ></mat-datepicker-toggle>
+            <mat-datepicker #dateToPicker></mat-datepicker>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <!-- Error State -->
+      <div
+        *ngIf="hasError$ | async; else tableSection"
+        class="bg-red-50 border-t border-red-200 p-6 text-center"
+      >
+        <mat-icon class="text-red-500 text-6xl mb-4">error_outline</mat-icon>
+        <h3 class="text-lg font-medium text-red-900 mb-2">
+          Error al cargar los datos
+        </h3>
+        <p class="text-red-700 mb-4">{{ errorMessage$ | async }}</p>
+        <button mat-raised-button color="primary" (click)="refreshData()">
+          <mat-icon>refresh</mat-icon>
+          Reintentar
+        </button>
+      </div>
+
+      <!-- Table Section -->
+      <ng-template #tableSection>
+        <ng-container
+          *ngIf="{
+            feedbacks: (feedbacks$ | async) || [],
+            loading: (loading$ | async) || false,
+            updatingId: updatingId$ | async
+          } as vm"
+        >
+          <div class="w-full overflow-x-auto">
+            <table class="w-full border-separate border-spacing-0">
+              <thead>
+                <tr>
+                  <th
+                    class="bg-blue-600 bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-bold uppercase text-xs p-4 text-left whitespace-nowrap"
+                  >
+                    Fecha
+                  </th>
+                  <th
+                    class="bg-blue-600 bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-bold uppercase text-xs p-4 text-left"
+                  >
+                    Cliente
+                  </th>
+                  <th
+                    class="bg-blue-600 bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-bold uppercase text-xs p-4 text-left"
+                  >
+                    Categoría
+                  </th>
+                  <th
+                    class="bg-blue-600 bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-bold uppercase text-xs p-4 text-left"
+                  >
+                    Nota
+                  </th>
+                  <th
+                    class="bg-blue-600 bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-bold uppercase text-xs p-4 text-left"
+                  >
+                    Comentario
+                  </th>
+                  <th
+                    class="bg-blue-600 bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-bold uppercase text-xs p-4 text-left"
+                  >
+                    Estado
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Loading -->
+                <tr *ngIf="vm.loading">
+                  <td colspan="6" class="p-10 bg-white">
+                    <app-loader text="Cargando feedback..."></app-loader>
+                  </td>
+                </tr>
+
+                <!-- Empty state -->
+                <tr *ngIf="!vm.loading && vm.feedbacks.length === 0">
+                  <td colspan="6" class="p-10 bg-white text-center">
+                    <div
+                      class="flex flex-col items-center justify-center space-y-2 text-gray-500"
+                    >
+                      <i class="ph-chat-circle-text text-5xl text-gray-300"></i>
+                      <span *ngIf="!hasActiveFilters" class="font-medium"
+                        >Todavía no hay feedback</span
+                      >
+                      <span *ngIf="hasActiveFilters" class="font-medium"
+                        >No se encontró feedback con los filtros aplicados</span
+                      >
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Rows -->
+                <ng-container *ngIf="!vm.loading">
+                  <tr
+                    *ngFor="let feedback of vm.feedbacks; trackBy: trackById"
+                    class="hover:bg-blue-50 transition-colors"
+                  >
+                    <!-- Fecha -->
+                    <td
+                      class="p-4 border-b border-gray-100 text-sm text-gray-700 whitespace-nowrap"
+                    >
+                      {{ feedback.createdAt | date: "dd/MM/yyyy HH:mm" }}
+                    </td>
+
+                    <!-- Cliente -->
+                    <td class="p-4 border-b border-gray-100 text-sm">
+                      <span
+                        *ngIf="feedback.anonymous; else clientName"
+                        class="italic text-gray-500"
+                        >Anónimo</span
+                      >
+                      <ng-template #clientName>
+                        <span class="font-medium text-gray-900">{{
+                          feedback.clientName
+                        }}</span>
+                      </ng-template>
+                    </td>
+
+                    <!-- Categoría -->
+                    <td
+                      class="p-4 border-b border-gray-100 text-sm text-gray-700 whitespace-nowrap"
+                    >
+                      {{ categoryLabels[feedback.category] || feedback.category }}
+                    </td>
+
+                    <!-- Nota -->
+                    <td class="p-4 border-b border-gray-100 whitespace-nowrap">
+                      <div
+                        *ngIf="hasRating(feedback); else noRating"
+                        class="flex items-center"
+                        [attr.aria-label]="feedback.rating + ' de 5'"
+                        [matTooltip]="feedback.rating + ' de 5'"
+                      >
+                        <i
+                          *ngFor="let star of stars"
+                          class="text-lg"
+                          [ngClass]="
+                            star <= (feedback.rating || 0)
+                              ? 'ph-star-fill text-amber-400'
+                              : 'ph-star text-gray-300'
+                          "
+                        ></i>
+                      </div>
+                      <ng-template #noRating>
+                        <span class="text-gray-400">—</span>
+                      </ng-template>
+                    </td>
+
+                    <!-- Comentario -->
+                    <td
+                      class="p-4 border-b border-gray-100 text-sm text-gray-700 max-w-xs"
+                    >
+                      <button
+                        *ngIf="feedback.comment; else noComment"
+                        type="button"
+                        class="text-left hover:text-blue-600 hover:underline cursor-pointer break-words"
+                        [matTooltip]="isTruncated(feedback.comment) ? 'Ver comentario completo' : ''"
+                        (click)="openComment(feedback)"
+                      >
+                        {{ truncate(feedback.comment) }}
+                      </button>
+                      <ng-template #noComment>
+                        <span class="text-gray-400">—</span>
+                      </ng-template>
+                    </td>
+
+                    <!-- Estado -->
+                    <td class="p-4 border-b border-gray-100 whitespace-nowrap">
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-semibold transition-opacity hover:opacity-80 disabled:opacity-50"
+                        [ngClass]="statusBadgeClasses[feedback.status]"
+                        [matMenuTriggerFor]="statusMenu"
+                        [disabled]="vm.updatingId === feedback.id"
+                        matTooltip="Cambiar estado"
+                      >
+                        <i
+                          *ngIf="vm.updatingId === feedback.id"
+                          class="ph-circle-notch animate-spin"
+                        ></i>
+                        {{ statusLabels[feedback.status] || feedback.status }}
+                        <i class="ph-caret-down"></i>
+                      </button>
+                      <mat-menu #statusMenu="matMenu">
+                        <button
+                          mat-menu-item
+                          *ngFor="let status of availableStatuses(feedback)"
+                          (click)="onChangeStatus(feedback, status)"
+                        >
+                          <span
+                            class="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold"
+                            [ngClass]="statusBadgeClasses[status]"
+                          >
+                            {{ statusLabels[status] }}
+                          </span>
+                        </button>
+                      </mat-menu>
+                    </td>
+                  </tr>
+                </ng-container>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginator -->
+          <div
+            class="border-t border-gray-200 bg-white px-4 py-3 sm:px-6"
+            *ngIf="!vm.loading && vm.feedbacks.length > 0"
+          >
+            <mat-paginator
+              [length]="(totalCount$ | async) || 0"
+              [pageSize]="(pageSize$ | async) || 10"
+              [pageIndex]="(currentPage$ | async) || 0"
+              [pageSizeOptions]="[5, 10, 25, 50]"
+              [showFirstLastButtons]="true"
+              (page)="onPageChange($event)"
+              class="border-none bg-transparent"
+            >
+            </mat-paginator>
+          </div>
+        </ng-container>
+      </ng-template>
+    </div>
+  </div>
+</section>

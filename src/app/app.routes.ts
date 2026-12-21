@@ -31,6 +31,7 @@ import { whatsappBulkDraftGuard } from "@features/notifications/guards/whatsapp-
 import { CampaignListPageComponent } from "@features/notifications/campaigns/pages/campaign-list-page/campaign-list-page.component";
 import { CampaignCreatePageComponent } from "@features/notifications/campaigns/pages/campaign-create-page/campaign-create-page.component";
 import { CampaignDetailPageComponent } from "@features/notifications/campaigns/pages/campaign-detail-page/campaign-detail-page.component";
+import { FeedbackPageComponent } from "@features/feedback/pages/feedback-page/feedback-page.component";
 
 export const routes: Routes = [
   {
@@ -136,6 +137,10 @@ export const routes: Routes = [
       {
         path: "notificaciones/:id",
         component: CampaignDetailPageComponent,
+      },
+      {
+        path: "feedback",
+        component: FeedbackPageComponent,
       },
       {
         path: "rewards",

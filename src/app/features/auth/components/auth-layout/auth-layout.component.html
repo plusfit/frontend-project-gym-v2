@@ -1,12 +1,42 @@
-<app-base-layout bgClass="auth-cover">
-  <!-- <img class="h-6 w-auto" src="../../../../../assets/sp_1.jpg" alt="MyGym" /> -->
-  <div class="w-full">
-    <router-outlet></router-outlet>
+<div class="auth-shell relative min-h-screen h-screen w-full overflow-y-auto text-white">
+  <!-- Fondo: brillos de marca y líneas diagonales -->
+  <div class="auth-glow auth-glow--blue" aria-hidden="true"></div>
+  <div class="auth-glow auth-glow--yellow" aria-hidden="true"></div>
+  <div class="auth-stripes" aria-hidden="true"></div>
+
+  <div class="relative z-10 min-h-full grid grid-cols-1 lg:grid-cols-2">
+    <!-- Columna izquierda: marca y mensaje -->
+    <section class="hidden lg:flex flex-col justify-between p-12 xl:p-16">
+      <img src="assets/logos/logo-white.png" alt="+FIT" class="h-14 w-auto self-start" />
+
+      <div class="space-y-6 max-w-xl">
+        <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-sm text-white/80">
+          <span class="h-2 w-2 rounded-full bg-secondary-200"></span>
+          Panel de administración
+        </span>
+        <h1 class="font-apexPro uppercase leading-[0.95] text-6xl xl:text-7xl tracking-wide">
+          Tu gimnasio,<br />
+          <span class="text-secondary-200">bajo control.</span>
+        </h1>
+        <p class="text-lg text-white/70 max-w-md">
+          Clientes, rutinas, pagos y accesos en un solo lugar.
+        </p>
+      </div>
+
+      <p class="text-sm text-white/50">
+        &copy; {{ getYear() }} | Powered by <span class="font-semibold text-white/70">G3ek Tech</span>
+      </p>
+    </section>
+
+    <!-- Columna derecha: formulario -->
+    <section class="flex flex-col items-center justify-center gap-8 px-5 py-10 sm:px-10">
+      <img src="assets/logos/logo-white.png" alt="+FIT" class="h-12 w-auto lg:hidden" />
+      <div class="w-full max-w-md">
+        <router-outlet></router-outlet>
+      </div>
+      <p class="text-xs text-white/50 lg:hidden">
+        &copy; {{ getYear() }} | Powered by <span class="font-semibold">G3ek Tech</span>
+      </p>
+    </section>
   </div>
-  <footer class="text-black text-center">
-    <p class="text-sm">
-      &copy; {{ getYear() }} | Powered by
-      <span class="font-semibold">G3ek Tech</span>
-    </p>
-  </footer>
-</app-base-layout>
+</div>

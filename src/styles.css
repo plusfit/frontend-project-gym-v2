@@ -693,3 +693,172 @@ div.mat-mdc-paginator-container {
   background: rgba(255, 255, 255, 0.28);
   transform: scale(1.1);
 }
+/* ===== Login / auth (fondo oscuro con colores de +FIT) ===== */
+.auth-shell {
+  background-color: #070d1a;
+  background-image:
+    radial-gradient(ellipse at 20% 15%, rgba(28, 152, 237, 0.35), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(28, 152, 237, 0.18), transparent 50%),
+    linear-gradient(160deg, #0b1630 0%, #070d1a 60%, #05080f 100%);
+}
+
+.auth-glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  pointer-events: none;
+}
+
+.auth-glow--blue {
+  width: 34rem;
+  height: 34rem;
+  top: -10rem;
+  left: -8rem;
+  background: rgba(28, 152, 237, 0.45);
+}
+
+.auth-glow--yellow {
+  width: 22rem;
+  height: 22rem;
+  bottom: -6rem;
+  left: 30%;
+  background: rgba(245, 210, 28, 0.18);
+}
+
+.auth-stripes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  background-image: repeating-linear-gradient(
+    115deg,
+    #ffffff 0,
+    #ffffff 2px,
+    transparent 2px,
+    transparent 80px
+  );
+  mask-image: linear-gradient(90deg, black 0%, transparent 55%);
+  -webkit-mask-image: linear-gradient(90deg, black 0%, transparent 55%);
+}
+
+.auth-card {
+  width: 100%;
+  padding: 2.5rem;
+  border-radius: 1.5rem;
+  background: rgba(17, 24, 39, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+@media (max-width: 640px) {
+  .auth-card {
+    padding: 1.75rem;
+  }
+}
+
+/* Campos creados por la directiva appInput dentro del login */
+.auth-shell label {
+  color: rgba(255, 255, 255, 0.8) !important;
+  font-size: 0.95rem;
+}
+
+.auth-shell input {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.75rem;
+  color: #ffffff;
+  box-shadow: none;
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.auth-shell input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.auth-shell input:focus {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: #1c98ed;
+  box-shadow: 0 0 0 3px rgba(28, 152, 237, 0.3);
+  outline: none;
+}
+
+.auth-shell input.input-error {
+  border-color: #f87171;
+}
+
+.auth-shell input:-webkit-autofill {
+  -webkit-text-fill-color: #ffffff;
+  -webkit-box-shadow: 0 0 0 1000px #1a2333 inset;
+  caret-color: #ffffff;
+}
+
+.auth-shell .input-description {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.auth-shell .input-description.text-error-100 {
+  color: #fca5a5;
+}
+
+.auth-shell .input-icon-right {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.auth-shell .input-icon-right:hover {
+  color: #ffffff;
+}
+
+.auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.9rem 1.5rem;
+  border-radius: 9999px;
+  background: #f5d21c;
+  color: #0b1220;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.02em;
+  transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 10px 30px -10px rgba(245, 210, 28, 0.6);
+}
+
+.auth-btn:hover:not(:disabled) {
+  background: #ffe04a;
+  transform: translateY(-1px);
+}
+
+.auth-btn:focus-visible {
+  outline: 3px solid rgba(245, 210, 28, 0.5);
+  outline-offset: 2px;
+}
+
+.auth-btn:disabled {
+  background: #f5d21c;
+  color: #0b1220;
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.auth-btn-ghost {
+  background: transparent;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 600;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.auth-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.35);
+}
