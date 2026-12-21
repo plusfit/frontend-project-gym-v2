@@ -9,7 +9,11 @@ import { MatCardModule } from "@angular/material/card";
 import { ClientsState } from "@features/client/state/clients.state";
 import { GetUserPassword, ClearUserPassword, SendForgotPassword } from "@features/client/state/clients.actions";
 import { Actions, Store, ofActionSuccessful } from "@ngxs/store";
-import { Observable, Subject, takeUntil } from "rxjs";
+import { Observable, Subject, distinctUntilChanged, filter, map, takeUntil } from "rxjs";
+import { GetClientLastContact } from "@features/notifications/state/notifications.actions";
+import { NotificationsState } from "@features/notifications/state/notifications.state";
+import { ClientLastContact } from "@features/notifications/interface/notifications.interface";
+import { getReasonLabel } from "@features/notifications/utils/work-queue.util";
 import { environment } from "../../../../../environments/environment";
 import { LoaderComponent } from "../../../../shared/components/loader/loader.component";
 import { TranslationPipe } from "@shared/pipes/translation.pipe";
@@ -45,6 +49,8 @@ export class ClientDetailInfoComponent implements OnInit, OnDestroy {
   forgotPasswordLoading$: Observable<boolean> | undefined;
   forgotPasswordSuccess$: Observable<boolean> | undefined;
   forgotPasswordError$: Observable<any> | undefined;
+  lastContact$: Observable<ClientLastContact | null> | undefined;
+  lastContactLoading$: Observable<boolean> | undefined;
   adminCodeForm: FormGroup;
   showPasswordSection = false;
   passwordVisible = false;
@@ -69,6 +75,18 @@ export class ClientDetailInfoComponent implements OnInit, OnDestroy {
     this.forgotPasswordLoading$ = this.store.select(ClientsState.isForgotPasswordLoading);
     this.forgotPasswordSuccess$ = this.store.select(ClientsState.getForgotPasswordSuccess);
     this.forgotPasswordError$ = this.store.select(ClientsState.getForgotPasswordError);
+    this.lastContact$ = this.store.select(NotificationsState.getClientLastContact);
+    this.lastContactLoading$ = this.store.select(NotificationsState.isClientLastContactLoading);
+
+    // Load the last WhatsApp contact once per client shown in the profile.
+    this.clientInfo$
+      .pipe(
+        map((client) => client?._id as string | undefined),
+        filter((id): id is string => !!id),
+        distinctUntilChanged(),
+        takeUntil(this.destroy),
+      )
+      .subscribe((clientId) => this.store.dispatch(new GetClientLastContact(clientId)));
   }
 
   /**
@@ -175,6 +193,10 @@ export class ClientDetailInfoComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy.next();
     this.destroy.complete();
+  }
+
+  reasonLabel(reason: string): string {
+    return getReasonLabel(reason);
   }
 
   protected readonly Object = Object;
