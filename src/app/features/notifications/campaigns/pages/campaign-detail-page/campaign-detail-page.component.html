@@ -36,7 +36,7 @@
                 <i class="ph-arrow-down" aria-hidden="true"></i>
                 Siguiente
               </button>
-              <button type="button" class="campaign-button campaign-button--ghost" data-testid="add-button" (click)="openAdd()">
+              <button type="button" class="campaign-button campaign-button--ghost" data-testid="add-button" [disabled]="isClosed" (click)="openAdd()">
                 <i class="ph-user-plus" aria-hidden="true"></i>
                 Agregar clientes
               </button>
@@ -57,7 +57,7 @@
           </div>
 
           @if (campaign.status === "closed") {
-            <p class="closed-note" role="note">Esta notificación está cerrada. Podés reabrirla para seguir enviando.</p>
+            <p class="closed-note" role="note" data-testid="closed-note">Esta notificación está cerrada. Podés reabrirla para seguir enviando.</p>
           }
 
           <details class="template-box">
@@ -66,7 +66,7 @@
           </details>
         </div>
 
-        @if (addingOpen) {
+        @if (addingOpen && !isClosed) {
           <div class="p-6 border-b border-gray-200 bg-blue-50 space-y-4" data-testid="add-panel">
             <h3 class="text-lg font-semibold text-gray-900">Agregar clientes</h3>
             <app-recipient-picker
@@ -80,7 +80,7 @@
                 type="button"
                 class="campaign-button campaign-button--solid"
                 data-testid="confirm-add"
-                [disabled]="newClientIds.length === 0 || adding"
+                [disabled]="newClientIds.length === 0 || adding || isClosed"
                 (click)="addClients()"
               >
                 Agregar {{ newClientIds.length }}
@@ -187,7 +187,7 @@
                           class="campaign-button campaign-button--send"
                           data-send-button
                           data-testid="send-button"
-                          [disabled]="isBusy(recipient)"
+                          [disabled]="isBusy(recipient) || isClosed"
                           (click)="send(recipient)"
                         >
                           <i class="ph-whatsapp-logo" aria-hidden="true"></i>
@@ -199,7 +199,7 @@
                           aria-label="Quitar de la lista"
                           title="Quitar de la lista"
                           data-testid="remove-button"
-                          [disabled]="isBusy(recipient)"
+                          [disabled]="isBusy(recipient) || isClosed"
                           (click)="remove(recipient)"
                         >
                           <i class="ph-user-minus" aria-hidden="true"></i>
@@ -211,7 +211,7 @@
                             type="button"
                             class="campaign-button campaign-button--ghost"
                             data-testid="undo-button"
-                            [disabled]="isBusy(recipient)"
+                            [disabled]="isBusy(recipient) || isClosed"
                             (click)="undo(recipient)"
                           >
                             <i class="ph-arrow-counter-clockwise" aria-hidden="true"></i>
@@ -224,7 +224,7 @@
                           type="button"
                           class="campaign-button campaign-button--ghost"
                           data-testid="restore-button"
-                          [disabled]="isBusy(recipient)"
+                          [disabled]="isBusy(recipient) || isClosed"
                           (click)="restore(recipient)"
                         >
                           <i class="ph-arrow-u-up-left" aria-hidden="true"></i>

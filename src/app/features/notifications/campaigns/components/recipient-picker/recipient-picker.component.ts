@@ -9,6 +9,7 @@ import { EClientRole } from "../../../../../core/enums/client-role.enum";
 import { ClientService } from "../../../../client/services/client.service";
 import { RecipientSelection, toRecipientCandidates } from "../../../models/recipient-selection";
 import { CampaignFilters } from "../../interface/campaign.interface";
+import { isReachablePhone, unreachableHint } from "../../utils/campaign.util";
 
 export type RecipientPickerMode = "filters" | "manual";
 
@@ -144,9 +145,17 @@ export class RecipientPickerComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** Matching clients the backend will skip: no phone or a phone it cannot convert. */
   get visibleWithoutPhone(): number {
-    return this.selection.candidates.filter((candidate) => !candidate.phone).length;
+    return this.selection.candidates.filter((candidate) => !isReachablePhone(candidate.phone))
+      .length;
   }
+
+  isReachable(phone: string | null): boolean {
+    return isReachablePhone(phone);
+  }
+
+  readonly unreachableHint = unreachableHint;
 
   get value(): RecipientPickerValue {
     if (this.mode === "filters") {
@@ -163,7 +172,9 @@ export class RecipientPickerComponent implements OnInit, OnDestroy {
       filters: { ...this.filters },
       clientIds: this.selection.selectedIds,
       count: this.selection.selectedCount,
-      withoutPhone: this.selection.selectedWithoutPhone.length,
+      withoutPhone:
+        this.selection.selectedWithoutPhone.length +
+        this.selection.selectedReachable.filter((c) => !isReachablePhone(c.phone)).length,
     };
   }
 

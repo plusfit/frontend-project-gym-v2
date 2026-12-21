@@ -338,4 +338,58 @@ describe("CampaignDetailPageComponent send queue", () => {
     );
     expect(items()[0].querySelector("[data-testid='undo-button']")).not.toBeNull();
   });
+  it("disables Enviar, Deshacer, quitar/restaurar and agregar while closed, keeping the note and Reabrir", async () => {
+    await setup({
+      campaign: campaignFixture({ status: "closed" }),
+      recipients: [
+        recipientFixture(),
+        recipientFixture({
+          id: "r2",
+          clientId: "cl2",
+          status: "sent",
+          sentAt: new Date().toISOString(),
+        }),
+        recipientFixture({ id: "r3", clientId: "cl3", status: "removed" }),
+      ],
+    });
+    const open = spyOn(window, "open");
+    const button = (root: ParentNode, testId: string) =>
+      root.querySelector<HTMLButtonElement>(`[data-testid='${testId}']`)!;
+    const [pending, sent, removed] = items();
+
+    expect(button(pending, "send-button").disabled).toBeTrue();
+    expect(button(pending, "remove-button").disabled).toBeTrue();
+    expect(button(sent, "undo-button").disabled).toBeTrue();
+    expect(button(removed, "restore-button").disabled).toBeTrue();
+    expect(button(el(), "add-button").disabled).toBeTrue();
+    expect(el().querySelector("[data-testid='closed-note']")!.textContent).toContain(
+      "Podés reabrirla para seguir enviando",
+    );
+    expect(button(el(), "close-button").disabled).toBeFalse();
+    expect(button(el(), "close-button").textContent).toContain("Reabrir");
+
+    component.send(component.recipients[0]);
+    component.openAdd();
+    expect(open).not.toHaveBeenCalled();
+    expect(service.markSent).not.toHaveBeenCalled();
+    expect(component.addingOpen).toBeFalse();
+  });
+
+  it("enables the actions again after reopening", async () => {
+    await setup({
+      campaign: campaignFixture({ status: "closed" }),
+      recipients: [recipientFixture()],
+    });
+    service.reopen.and.returnValue(of(campaignFixture({ status: "open" })));
+
+    click(el(), "close-button");
+
+    expect(
+      items()[0].querySelector<HTMLButtonElement>("[data-testid='send-button']")!.disabled,
+    ).toBeFalse();
+    expect(
+      el().querySelector<HTMLButtonElement>("[data-testid='add-button']")!.disabled,
+    ).toBeFalse();
+    expect(el().querySelector("[data-testid='closed-note']")).toBeNull();
+  });
 });

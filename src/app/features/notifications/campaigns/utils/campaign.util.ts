@@ -64,6 +64,31 @@ export function skipReasonLabel(reason: string): string {
   return SKIP_REASON_LABELS[reason as CampaignSkipReason] ?? "No se pudo agregar";
 }
 
+const URUGUAY_COUNTRY_CODE = "598";
+const NATIONAL_NUMBER_LENGTH = 8;
+
+/**
+ * Mirrors the backend's toUruguayE164: true when the stored phone can become a
+ * valid Uruguayan WhatsApp number. Clients failing it are skipped as
+ * no_phone or invalid_phone, so the admin warns about them beforehand.
+ */
+export function isReachablePhone(raw: string | null | undefined): boolean {
+  const digits = String(raw ?? "").replace(/\D/g, "");
+  if (!digits) return false;
+  const withoutCountryCode =
+    digits.startsWith(URUGUAY_COUNTRY_CODE) && digits.length > NATIONAL_NUMBER_LENGTH
+      ? digits.slice(URUGUAY_COUNTRY_CODE.length)
+      : digits;
+  return withoutCountryCode.replace(/^0+/, "").length === NATIONAL_NUMBER_LENGTH;
+}
+
+/** "1 no tiene un teléfono válido y se va a omitir." / "N no tienen …". */
+export function unreachableHint(count: number): string {
+  return count === 1
+    ? "1 no tiene un teléfono válido y se va a omitir."
+    : `${count} no tienen un teléfono válido y se van a omitir.`;
+}
+
 /** Recipients that still count: removed ones are out of the progress. */
 export function activeTotal(counts: CampaignCounts | null | undefined): number {
   if (!counts) return 0;

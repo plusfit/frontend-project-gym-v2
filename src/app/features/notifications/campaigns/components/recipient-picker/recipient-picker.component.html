@@ -87,7 +87,7 @@
             <i class="ph-users-three" aria-hidden="true"></i>
             Se van a sumar los <strong>{{ matchTotal }}</strong> clientes que coinciden con este filtro.
             @if (visibleWithoutPhone > 0) {
-                {{ visibleWithoutPhone }} no tienen teléfono y se van a omitir.
+                <span data-testid="unreachable-hint">{{ unreachableHint(visibleWithoutPhone) }}</span>
             }
         </p>
     }
@@ -144,6 +144,8 @@
                             <span class="recipient-name">{{ candidate.name }}</span>
                             @if (isExcluded(candidate._id)) {
                                 <app-badge [colorBadge]="EColorBadge.INFO" textBadge="Ya está en la lista"></app-badge>
+                            } @else if (candidate.phone && !isReachable(candidate.phone)) {
+                                <app-badge [colorBadge]="EColorBadge.WARNING" textBadge="Teléfono inválido"></app-badge>
                             } @else if (candidate.phone) {
                                 <span class="recipient-phone">
                                     <i class="ph-whatsapp-logo" aria-hidden="true"></i>

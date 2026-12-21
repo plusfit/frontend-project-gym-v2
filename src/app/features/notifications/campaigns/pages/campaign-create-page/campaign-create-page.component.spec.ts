@@ -57,6 +57,32 @@ describe("CampaignCreatePageComponent", () => {
     fixture.detectChanges();
   }
 
+  it("counts missing and invalid phones in the filter hint, in singular", () => {
+    const hint = el().querySelector("[data-testid='unreachable-hint']")!;
+    expect(hint.textContent!.trim()).toBe("1 no tiene un teléfono válido y se va a omitir.");
+  });
+
+  it("counts invalid phones too and uses the plural", () => {
+    clientService.getClientsByName.and.returnValue(
+      of({
+        data: {
+          data: [
+            { _id: "a", userInfo: { name: "Ana Pérez", phone: "099111111" } },
+            { _id: "b", userInfo: { name: "Beto" } },
+            { _id: "c", userInfo: { name: "Caro", phone: "12345" } },
+          ],
+          total: 3,
+        },
+      }),
+    );
+    el().querySelector<HTMLInputElement>(".filter-chip input[type='checkbox']")!.click();
+    fixture.detectChanges();
+
+    const hint = el().querySelector("[data-testid='unreachable-hint']")!;
+    expect(hint.textContent!.trim()).toBe("2 no tienen un teléfono válido y se van a omitir.");
+    expect(el().textContent).toContain("Teléfono inválido");
+  });
+
   it("previews the message with {nombre} replaced", () => {
     component.message = "Hola {nombre}!";
     fixture.detectChanges();

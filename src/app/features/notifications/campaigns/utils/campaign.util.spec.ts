@@ -7,6 +7,7 @@ import {
   countRecipients,
   daysSinceContact,
   findNextPending,
+  isReachablePhone,
   isRecentContact,
   mergeRecipient,
   progressLabel,
@@ -15,6 +16,7 @@ import {
   skipReasonLabel,
   sortNewestFirst,
   sourceLabel,
+  unreachableHint,
 } from "./campaign.util";
 
 describe("campaign utils", () => {
@@ -102,6 +104,22 @@ describe("campaign utils", () => {
     expect(merged.message).toBe("Hola Ana");
     expect(merged.waLink).toBe("https://wa.me/59899?text=Hola");
     expect(merged.flags.hasPaid).toBeFalse();
+  });
+
+  it("accepts the phone formats the backend can convert to a Uruguayan number", () => {
+    expect(isReachablePhone("099123456")).toBeTrue();
+    expect(isReachablePhone("099 123 456")).toBeTrue();
+    expect(isReachablePhone("+598 99 123 456")).toBeTrue();
+    expect(isReachablePhone("99123456")).toBeTrue();
+    expect(isReachablePhone("12345")).toBeFalse();
+    expect(isReachablePhone("0991234567890")).toBeFalse();
+    expect(isReachablePhone("")).toBeFalse();
+    expect(isReachablePhone(null)).toBeFalse();
+  });
+
+  it("words the skipped-phone hint in singular and plural", () => {
+    expect(unreachableHint(1)).toBe("1 no tiene un teléfono válido y se va a omitir.");
+    expect(unreachableHint(2)).toBe("2 no tienen un teléfono válido y se van a omitir.");
   });
 
   it("sorts campaigns newest first", () => {

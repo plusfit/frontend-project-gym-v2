@@ -138,6 +138,11 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
     return this.detail?.campaign.id === this.campaignId ? this.detail.campaign : null;
   }
 
+  /** A closed campaign is read-only until it is reopened. */
+  get isClosed(): boolean {
+    return this.campaign?.status === "closed";
+  }
+
   get recipients(): CampaignRecipientDetail[] {
     return this.campaign ? (this.detail?.recipients ?? []) : [];
   }
@@ -158,6 +163,7 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
    * window.open runs first, inside the click, so popup blockers allow it.
    */
   send(recipient: CampaignRecipientDetail): void {
+    if (this.isClosed) return;
     if (!recipient.waLink) {
       this.snackbar.showError("Error", "El cliente no tiene un número de teléfono válido");
       return;
@@ -168,14 +174,17 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
   }
 
   undo(recipient: CampaignRecipientDetail): void {
+    if (this.isClosed) return;
     this.dispatchQuietly(new UndoCampaignRecipientSent(this.campaignId, recipient.id));
   }
 
   remove(recipient: CampaignRecipientDetail): void {
+    if (this.isClosed) return;
     this.dispatchQuietly(new RemoveCampaignRecipient(this.campaignId, recipient.id));
   }
 
   restore(recipient: CampaignRecipientDetail): void {
+    if (this.isClosed) return;
     this.dispatchQuietly(new RestoreCampaignRecipient(this.campaignId, recipient.id));
   }
 
@@ -203,6 +212,7 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
   }
 
   openAdd(): void {
+    if (this.isClosed) return;
     this.addingOpen = true;
     this.toAdd = null;
     this.addSkipped = [];
@@ -228,7 +238,7 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
 
   addClients(): void {
     const ids = this.newClientIds;
-    if (ids.length === 0 || this.adding) return;
+    if (ids.length === 0 || this.adding || this.isClosed) return;
     this.adding = true;
     this.store
       .dispatch(new AddCampaignRecipients(this.campaignId, ids))

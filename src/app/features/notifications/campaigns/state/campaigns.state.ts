@@ -62,6 +62,19 @@ export const CAMPAIGNS_DEFAULTS: CampaignsStateModel = {
   busyIds: [],
 };
 
+/** The backend answers 409 "Campaign is closed" to any recipient change on a closed campaign. */
+export function isCampaignClosedConflict(error: unknown): boolean {
+  return (
+    error instanceof HttpErrorResponse &&
+    error.status === 409 &&
+    /campaign is closed/i.test(String(error.error?.message ?? ""))
+  );
+}
+
+export const CAMPAIGN_CLOSED_TITLE = "Notificación cerrada";
+export const CAMPAIGN_CLOSED_MESSAGE =
+  "La notificación está cerrada. Reabrila para seguir enviando o cambiar destinatarios.";
+
 function isDetail(value: unknown): value is CampaignDetail {
   return (
     !!value &&
@@ -223,6 +236,11 @@ export class CampaignsState {
         this.snackbar.showSuccess("Clientes agregados", "La lista de destinatarios se actualizó");
       }),
       catchError((error) => {
+        if (isCampaignClosedConflict(error)) {
+          this.snackbar.showError(CAMPAIGN_CLOSED_TITLE, CAMPAIGN_CLOSED_MESSAGE);
+          this.resync(ctx, action.campaignId);
+          return EMPTY;
+        }
         this.snackbar.showError("Error", "No se pudieron agregar los clientes.");
         return throwError(() => error);
       }),
@@ -237,10 +255,10 @@ export class CampaignsState {
       this.campaignService.removeRecipient(action.campaignId, action.recipientId),
       { status: "removed" },
       "No se pudo quitar al cliente.",
+      action.campaignId,
       {
         title: "No se puede quitar",
         message: "Ya se le envió el mensaje. Deshacé el envío antes de quitarlo de la lista.",
-        campaignId: action.campaignId,
       },
     );
   }
@@ -253,6 +271,7 @@ export class CampaignsState {
       this.campaignService.restoreRecipient(action.campaignId, action.recipientId),
       { status: "pending" },
       "No se pudo restaurar al cliente.",
+      action.campaignId,
     );
   }
 
@@ -264,10 +283,10 @@ export class CampaignsState {
       this.campaignService.markSent(action.campaignId, action.recipientId),
       { status: "sent", sentAt: new Date().toISOString() },
       "No se pudo registrar el envío. Intentá de nuevo.",
+      action.campaignId,
       {
         title: "No se puede registrar el envío",
         message: "Este cliente fue quitado de la lista. Restauralo para registrar el envío.",
-        campaignId: action.campaignId,
       },
     );
   }
@@ -285,6 +304,11 @@ export class CampaignsState {
         this.snackbar.showSuccess("Envío deshecho", "El cliente volvió a pendientes");
       }),
       catchError((error) => {
+        if (isCampaignClosedConflict(error)) {
+          this.snackbar.showError(CAMPAIGN_CLOSED_TITLE, CAMPAIGN_CLOSED_MESSAGE);
+          this.resync(ctx, action.campaignId);
+          return EMPTY;
+        }
         if (error instanceof HttpErrorResponse && error.status === 409) {
           // The window closed on the server: the send stands, only hide the action.
           ctx.patchState({
@@ -333,17 +357,23 @@ export class CampaignsState {
     request: Observable<RecipientMutationResult>,
     fallback: Partial<CampaignRecipientDetail>,
     errorMessage: string,
-    conflict?: { title: string; message: string; campaignId: string },
+    campaignId: string,
+    conflict?: { title: string; message: string },
   ) {
     this.setBusy(ctx, recipientId, true);
     return request.pipe(
       tap((result) => this.applyRecipientResult(ctx, recipientId, result, fallback)),
       catchError((error) => {
+        if (isCampaignClosedConflict(error)) {
+          this.snackbar.showError(CAMPAIGN_CLOSED_TITLE, CAMPAIGN_CLOSED_MESSAGE);
+          this.resync(ctx, campaignId);
+          return EMPTY;
+        }
         if (conflict && error instanceof HttpErrorResponse && error.status === 409) {
           // The recipient changed under us (e.g. another staff member): explain
           // it, resync the list and keep the queue usable instead of failing.
           this.snackbar.showError(conflict.title, conflict.message);
-          this.resync(ctx, conflict.campaignId);
+          this.resync(ctx, campaignId);
           return EMPTY;
         }
         this.snackbar.showError("Error", errorMessage);

@@ -318,6 +318,63 @@ describe("CampaignsState", () => {
     expect(recipient("r1").status).toBe("pending");
   });
 
+  describe("when the backend answers 409 Campaign is closed", () => {
+    const closedError = () =>
+      throwError(
+        () => new HttpErrorResponse({ status: 409, error: { message: "Campaign is closed" } }),
+      );
+
+    beforeEach(() => {
+      loadDetail();
+      service.get.and.returnValue(
+        of({ ...detail(), campaign: campaignFixture({ status: "closed" }) }),
+      );
+    });
+
+    function expectClosedHandled(dispatch: () => ReturnType<Store["dispatch"]>): void {
+      let failed = false;
+      dispatch().subscribe({
+        error: () => {
+          failed = true;
+        },
+      });
+      expect(failed).toBeFalse();
+      expect(snackbar.showError).toHaveBeenCalledWith(
+        "Notificación cerrada",
+        "La notificación está cerrada. Reabrila para seguir enviando o cambiar destinatarios.",
+      );
+      expect(store.selectSnapshot(CampaignsState.detail)!.campaign.status).toBe("closed");
+      expect(store.selectSnapshot(CampaignsState.busyIds)).toEqual([]);
+    }
+
+    it("on mark-sent", () => {
+      service.markSent.and.returnValue(closedError());
+      expectClosedHandled(() => store.dispatch(new MarkCampaignRecipientSent("c1", "r1")));
+      expect(recipient("r1").status).toBe("pending");
+    });
+
+    it("on undo, without treating it as an expired window", () => {
+      service.undoSent.and.returnValue(closedError());
+      expectClosedHandled(() => store.dispatch(new UndoCampaignRecipientSent("c1", "r1")));
+      expect(store.selectSnapshot(CampaignsState.undoExpiredIds)).toEqual([]);
+    });
+
+    it("on remove", () => {
+      service.removeRecipient.and.returnValue(closedError());
+      expectClosedHandled(() => store.dispatch(new RemoveCampaignRecipient("c1", "r1")));
+    });
+
+    it("on restore", () => {
+      service.restoreRecipient.and.returnValue(closedError());
+      expectClosedHandled(() => store.dispatch(new RestoreCampaignRecipient("c1", "r1")));
+    });
+
+    it("on adding recipients", () => {
+      service.addRecipients.and.returnValue(closedError());
+      expectClosedHandled(() => store.dispatch(new AddCampaignRecipients("c1", ["cl9"])));
+    });
+  });
+
   it("closes and reopens, updating detail and list", () => {
     loadDetail();
     service.close.and.returnValue(of(campaignFixture({ status: "closed" })));
