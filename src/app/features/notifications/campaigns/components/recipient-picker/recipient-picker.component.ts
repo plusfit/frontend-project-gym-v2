@@ -107,6 +107,10 @@ export class RecipientPickerComponent implements OnInit, OnDestroy {
     this.loadClients();
   }
 
+  retry(): void {
+    this.loadClients();
+  }
+
   isExcluded(id: string): boolean {
     return this.excludeIds.includes(id);
   }

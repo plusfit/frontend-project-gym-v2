@@ -1,58 +1,354 @@
+.page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* One sheet with three ordered steps, on the same white surface as the other pages. */
+.sheet {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+
+  /* Keeps the focused control above the sticky action bar when tabbing. */
+  --sticky-bar-clearance: 10rem;
+}
+
+.sheet :is(input, select, textarea, button) {
+  scroll-margin-bottom: var(--sticky-bar-clearance);
+}
+
+.sheet .action-submit {
+  scroll-margin-bottom: 0;
+}
+
+.sheet-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.sheet-section + .sheet-section {
+  border-top: 1px solid #e5e7eb;
+}
+
+.step-title {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.125rem;
+}
+
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: 0.875rem;
+}
+
+.step-help,
+.char-count,
+.field-note {
+  margin: 0;
+  color: #475569;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.step-help {
+  max-width: 70ch;
+}
+
+/* Fields */
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   gap: 1rem;
 }
 
 .form-field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  font-weight: 600;
+  gap: 0.375rem;
+}
+
+.form-field label,
+.compose-label {
   color: #374151;
   font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .form-field input,
-.form-field select {
+.form-field select,
+.message-field textarea {
+  min-height: 2.75rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid #94a3b8;
   border-radius: 0.6rem;
-  font-weight: 400;
-  font-size: 0.95rem;
+  box-shadow: none;
   background: #fff;
+  color: #0f172a;
+  font-size: 1rem;
+}
+
+.message-field textarea {
+  display: block;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.form-field input::placeholder,
+.message-field textarea::placeholder {
+  color: #64748b;
 }
 
 .form-field input:focus,
-.form-field select:focus {
-  outline: 2px solid #93c5fd;
-  border-color: #3b82f6;
+.form-field select:focus,
+.message-field textarea:focus {
+  border-color: #2563eb;
+  outline: 2px solid #2563eb;
+  outline-offset: 0;
+  box-shadow: none;
+}
+
+.form-field [aria-invalid="true"],
+.message-field [aria-invalid="true"] {
+  border-color: #b91c1c;
+}
+
+.field-note--error {
+  color: #b91c1c;
+  font-weight: 500;
+}
+
+/* Message */
+.compose-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+}
+
+.compose-editor,
+.compose-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.compose-preview {
+  position: static;
+}
+
+.token-button {
+  flex-shrink: 0;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #94a3b8;
+  border-radius: 0.6rem;
+  background: #fff;
+  color: #374151;
+}
+
+.token-button:hover {
+  border-color: #64748b;
+  background: #f3f4f6;
+}
+
+.message-notes {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.message-notes .char-count {
+  margin-left: auto;
+}
+
+.chat-mock {
+  min-height: 14.75rem;
+  max-height: 26rem;
+  border: 0;
+  border-radius: 0.6rem;
+}
+
+.chat-bubble {
+  padding: 0.6rem 0.75rem;
+  box-shadow: none;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.preview-empty {
+  margin: auto;
+  max-width: 16rem;
+  color: #44403c;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* Always in view: what is missing, or how many clients are about to be added. */
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1.5rem;
+  border-top: 1px solid #cbd5e1;
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: #fff;
+}
+
+.action-status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: #334155;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.action-cancel,
+.action-submit,
+.result-actions .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: 0.6rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.action-cancel {
+  color: #374151;
+}
+
+.action-cancel:hover {
+  background: #f3f4f6;
+}
+
+.action-submit,
+.result-actions .primary {
+  background: #047857;
+  box-shadow: none;
+  color: #fff;
+}
+
+.action-submit:hover:not(:disabled),
+.result-actions .primary:hover:not(:disabled) {
+  background: #065f46;
+  box-shadow: none;
+  transform: none;
+}
+
+.action-submit:disabled {
+  background: #e2e8f0;
+  color: #475569;
+  cursor: not-allowed;
+}
+
+.token-button:focus-visible,
+.action-cancel:focus-visible,
+.action-submit:focus-visible,
+.result-actions .primary:focus-visible,
+.page-heading a:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Result */
+.result-title {
+  align-items: flex-start;
+  outline: none;
+}
+
+.result-title i {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+  color: #15803d;
+  font-size: 1.375rem;
+}
+
+.result-actions {
+  justify-content: flex-start;
 }
 
 .skipped-list {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  margin: 0.5rem 0 0;
+  gap: 0.375rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .skipped-list li {
   display: flex;
-  gap: 0.5rem;
   flex-wrap: wrap;
+  gap: 0 0.5rem;
 }
 
-.step-actions {
-  flex-wrap: wrap;
+@media (max-width: 720px) {
+  .page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .sheet-section {
+    padding: 1.25rem 1rem;
+  }
+
+  .token-button {
+    min-height: 2.75rem;
+  }
+
+  .chat-mock {
+    min-height: 8rem;
+  }
+
+  .action-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+  }
+
+  /* "Volver" already leaves the page; here the space goes to the form. */
+  .action-cancel {
+    display: none;
+  }
+
+  .action-submit {
+    padding-inline: 0.25rem;
+    font-size: 0.875rem;
+    white-space: normal;
+  }
+
+  .page-heading a {
+    min-height: 2.75rem;
+  }
 }
 
-.step-actions a.secondary {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.6rem 1.1rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.75rem;
-  text-decoration: none;
+/* Short viewports (landscape phone, on-screen keyboard): do not cover the fields. */
+@media (max-height: 520px) {
+  .action-bar {
+    position: static;
+  }
 }

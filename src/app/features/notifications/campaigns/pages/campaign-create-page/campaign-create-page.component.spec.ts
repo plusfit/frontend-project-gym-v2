@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { SnackBarService } from "@core/services/snackbar.service";
 import { NgxsModule } from "@ngxs/store";
-import { of } from "rxjs";
+import { of, throwError } from "rxjs";
 import { ClientService } from "../../../../client/services/client.service";
 import { CampaignService } from "../../services/campaign.service";
 import { CampaignsState } from "../../state/campaigns.state";
@@ -160,5 +160,66 @@ describe("CampaignCreatePageComponent", () => {
     const navigate = spyOn(TestBed.inject(Router), "navigate");
     el().querySelector<HTMLButtonElement>("[data-testid='go-to-detail']")!.click();
     expect(navigate).toHaveBeenCalledWith(["/notificaciones", "c7"]);
+  });
+
+  const text = (testId: string): string =>
+    el().querySelector(`[data-testid='${testId}']`)!.textContent!.replace(/\s+/g, " ").trim();
+
+  it("names what is missing while the button is disabled, then the recipient count", () => {
+    expect(text("create-status")).toBe("Falta completar: título, motivo, mensaje");
+    fill();
+    expect(text("create-status")).toBe(
+      "2 clientes elegidos. 1 no tiene un teléfono válido y se va a omitir.",
+    );
+  });
+
+  it("shows a field error only after leaving the field empty", () => {
+    const input = el().querySelector<HTMLInputElement>("[data-testid='title-input']")!;
+    expect(text("title-note")).toContain("Solo lo ve el equipo");
+    input.dispatchEvent(new Event("blur"));
+    fixture.detectChanges();
+    expect(text("title-note")).toBe("Escribí un título.");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+
+    component.title = "Pagos";
+    fixture.detectChanges();
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+  });
+
+  it("keeps the manual count visible from zero and warns about picks without a valid phone", () => {
+    el().querySelector<HTMLInputElement>("[data-testid='mode-manual']")!.click();
+    fixture.detectChanges();
+    expect(text("selection-count")).toBe("Todavía no elegiste clientes.");
+
+    el()
+      .querySelectorAll<HTMLElement>("[data-testid='picker-row'] input[type='checkbox']")[1]
+      .click();
+    fixture.detectChanges();
+    expect(text("selection-count")).toBe(
+      "1 cliente elegido. 1 no tiene un teléfono válido y se va a omitir.",
+    );
+  });
+
+  it("retries loading the clients with the same filters after an error", () => {
+    clientService.getClientsByName.and.returnValue(throwError(() => new Error("offline")));
+    el().querySelector<HTMLInputElement>(".filter-chip input[type='checkbox']")!.click();
+    fixture.detectChanges();
+    const failedArgs = clientService.getClientsByName.calls.mostRecent().args;
+
+    clientService.getClientsByName.and.returnValue(of({ data: { data: [], total: 0 } }));
+    el().querySelector<HTMLButtonElement>("[data-testid='retry-load']")!.click();
+    fixture.detectChanges();
+
+    expect(clientService.getClientsByName.calls.mostRecent().args).toEqual(failedArgs);
+    expect(el().querySelector("[data-testid='retry-load']")).toBeNull();
+  });
+
+  it("moves focus to the result after creating", () => {
+    document.body.appendChild(el());
+    fill();
+    service.create.and.returnValue(of({ campaign: campaignFixture({ id: "c7" }), skipped: [] }));
+    el().querySelector<HTMLButtonElement>("[data-testid='create-button']")!.click();
+    fixture.detectChanges();
+    expect(document.activeElement?.id).toBe("campaign-created-title");
   });
 });

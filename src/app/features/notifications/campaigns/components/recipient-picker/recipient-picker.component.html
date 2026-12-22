@@ -1,7 +1,7 @@
 <div class="recipient-picker">
     @if (allowFilterMode) {
         <div class="mode-switch" role="radiogroup" aria-label="Cómo elegir los destinatarios">
-            <label class="filter-chip" [class.on]="mode === 'filters'">
+            <label class="mode-option" [class.on]="mode === 'filters'">
                 <input
                     type="radio"
                     name="recipient-mode"
@@ -9,10 +9,9 @@
                     [checked]="mode === 'filters'"
                     (change)="setMode('filters')"
                 />
-                <i class="ph-funnel" aria-hidden="true"></i>
-                Todos los que coinciden con el filtro
+                <span>Todos los que coinciden con el filtro</span>
             </label>
-            <label class="filter-chip" [class.on]="mode === 'manual'">
+            <label class="mode-option" [class.on]="mode === 'manual'">
                 <input
                     type="radio"
                     name="recipient-mode"
@@ -20,22 +19,8 @@
                     [checked]="mode === 'manual'"
                     (change)="setMode('manual')"
                 />
-                <i class="ph-hand-pointing" aria-hidden="true"></i>
-                Selección manual
+                <span>Selección manual</span>
             </label>
-        </div>
-    }
-
-    @if (mode === 'manual' && selection.selectedCount > 0) {
-        <div class="selection-summary" aria-live="polite">
-            <span class="selection-total">
-                <i class="ph-shopping-bag-open" aria-hidden="true"></i>
-                {{ selection.selectedCount }} seleccionados en total
-                @if (selection.offScreenCount > 0) {
-                    <span class="off-screen">({{ selection.offScreenCount }} fuera de este filtro)</span>
-                }
-            </span>
-            <button type="button" class="clear-selection" (click)="clearSelection()">Limpiar selección</button>
         </div>
     }
 
@@ -45,7 +30,7 @@
             <i class="ph-magnifying-glass" aria-hidden="true"></i>
             <input
                 type="search"
-                placeholder="Buscar por nombre, email o cédula"
+                placeholder="Nombre, email o cédula"
                 [ngModel]="filters.searchQ"
                 (ngModelChange)="onSearchQueryChange($event)"
             />
@@ -58,7 +43,6 @@
                     [ngModel]="filters.withoutPlan"
                     (ngModelChange)="applyFilters({ withoutPlan: $event })"
                 />
-                <i class="ph-clipboard" aria-hidden="true"></i>
                 Sin plan
             </label>
             <label class="filter-chip" [class.on]="filters.overdue">
@@ -67,7 +51,6 @@
                     [ngModel]="filters.overdue"
                     (ngModelChange)="applyFilters({ overdue: $event })"
                 />
-                <i class="ph-clock" aria-hidden="true"></i>
                 Atrasados
             </label>
             <label class="filter-chip" [class.on]="filters.disabled">
@@ -76,20 +59,40 @@
                     [ngModel]="filters.disabled"
                     (ngModelChange)="applyFilters({ disabled: $event })"
                 />
-                <i class="ph-prohibit" aria-hidden="true"></i>
                 Deshabilitados
             </label>
         </div>
     </div>
 
-    @if (mode === 'filters' && !loading && !loadError) {
-        <p class="picker-hint" data-testid="filter-match-count" aria-live="polite">
-            <i class="ph-users-three" aria-hidden="true"></i>
-            Se van a sumar los <strong>{{ matchTotal }}</strong> clientes que coinciden con este filtro.
-            @if (visibleWithoutPhone > 0) {
-                <span data-testid="unreachable-hint">{{ unreachableHint(visibleWithoutPhone) }}</span>
+    @if (mode === 'manual') {
+        <div class="picker-count" [class.picker-count--empty]="selection.selectedCount === 0">
+            <p aria-live="polite" data-testid="selection-count">
+                @if (selection.selectedCount === 0) {
+                    Todavía no elegiste clientes.
+                } @else {
+                    <strong>{{ selection.selectedCount }}</strong>
+                    {{ selection.selectedCount === 1 ? "cliente elegido" : "clientes elegidos" }}{{
+                        selection.offScreenCount > 0 ? " (" + selection.offScreenCount + " fuera de este filtro)." : "."
+                    }}
+                    @if (value.withoutPhone > 0) {
+                        <span class="picker-count__skipped">{{ unreachableHint(value.withoutPhone) }}</span>
+                    }
+                }
+            </p>
+            @if (selection.selectedCount > 0) {
+                <button type="button" class="clear-selection" (click)="clearSelection()">Limpiar selección</button>
             }
-        </p>
+        </div>
+    } @else if (!loading && !loadError) {
+        <div class="picker-count" [class.picker-count--empty]="matchTotal === 0">
+            <p data-testid="filter-match-count" aria-live="polite">
+                <strong>{{ matchTotal }}</strong>
+                {{ matchTotal === 1 ? "cliente coincide" : "clientes coinciden" }} con este filtro.
+                @if (visibleWithoutPhone > 0) {
+                    <span class="picker-count__skipped" data-testid="unreachable-hint">{{ unreachableHint(visibleWithoutPhone) }}</span>
+                }
+            </p>
+        </div>
     }
 
     @if (loading) {
@@ -97,9 +100,10 @@
             <app-loader text="Cargando clientes…"></app-loader>
         </div>
     } @else if (loadError) {
-        <div class="error-message">
+        <div class="error-message" role="alert">
             <i class="ph-warning-circle" aria-hidden="true"></i>
             <span>{{ loadError }}</span>
+            <button type="button" class="retry-button" data-testid="retry-load" (click)="retry()">Reintentar</button>
         </div>
     } @else if (selection.candidates.length === 0) {
         <div class="feedback-panel empty-state" role="status">

@@ -1,5 +1,5 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from "@angular/core";
-import { FormsModule } from "@angular/forms";
+import { FormsModule, NgModel } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
 import { Store } from "@ngxs/store";
 import { Subject, of } from "rxjs";
@@ -18,7 +18,12 @@ import {
 } from "../../interface/campaign.interface";
 import { ClearCreateCampaignResult, CreateCampaign } from "../../state/campaigns.actions";
 import { CampaignsState } from "../../state/campaigns.state";
-import { CAMPAIGN_REASONS, reasonLabel, skipReasonLabel } from "../../utils/campaign.util";
+import {
+  CAMPAIGN_REASONS,
+  reasonLabel,
+  skipReasonLabel,
+  unreachableHint,
+} from "../../utils/campaign.util";
 
 /**
  * "Nueva notificación": title, reason, default message with {nombre} and the
@@ -41,6 +46,14 @@ export class CampaignCreatePageComponent implements OnInit, OnDestroy {
   readonly reasons = CAMPAIGN_REASONS.map((value) => ({ value, label: reasonLabel(value) }));
 
   @ViewChild("composeArea") composeArea?: ElementRef<HTMLTextAreaElement>;
+  @ViewChild("titleField") titleField?: NgModel;
+  @ViewChild("reasonField") reasonField?: NgModel;
+  @ViewChild("messageField") messageField?: NgModel;
+
+  /** The result replaces the form, so focus moves there instead of being lost. */
+  @ViewChild("resultTitle") set resultTitle(heading: ElementRef<HTMLElement> | undefined) {
+    heading?.nativeElement.focus();
+  }
 
   title = "";
   reason: CampaignReason | "" = "";
@@ -86,14 +99,31 @@ export class CampaignCreatePageComponent implements OnInit, OnDestroy {
     return this.recipients?.count ?? 0;
   }
 
+  /** What still blocks the creation, in the order of the screen. */
+  get missingFields(): string[] {
+    const missing: string[] = [];
+    if (this.title.trim().length === 0) missing.push("título");
+    if (this.reason === "") missing.push("motivo");
+    if (this.message.trim().length === 0) missing.push("mensaje");
+    if (this.recipientCount === 0) missing.push("destinatarios");
+    return missing;
+  }
+
   get canCreate(): boolean {
-    return (
-      !this.creating &&
-      this.title.trim().length > 0 &&
-      this.reason !== "" &&
-      this.message.trim().length > 0 &&
-      this.recipientCount > 0
-    );
+    return !this.creating && this.missingFields.length === 0;
+  }
+
+  /** Field errors appear once the person leaves the field, never on arrival. */
+  get showTitleError(): boolean {
+    return !!this.titleField?.touched && this.title.trim().length === 0;
+  }
+
+  get showReasonError(): boolean {
+    return !!this.reasonField?.touched && this.reason === "";
+  }
+
+  get showMessageError(): boolean {
+    return !!this.messageField?.touched && this.message.trim().length === 0;
   }
 
   insertNameToken(): void {
@@ -144,4 +174,5 @@ export class CampaignCreatePageComponent implements OnInit, OnDestroy {
   }
 
   skipReasonLabel = skipReasonLabel;
+  readonly unreachableHint = unreachableHint;
 }
