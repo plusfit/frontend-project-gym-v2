@@ -111,6 +111,21 @@ describe("CampaignsState", () => {
     expect(store.selectSnapshot(CampaignsState.creating)).toBeFalse();
   });
 
+  it("tells how many clients the new notification has", () => {
+    const create = (total: number) => {
+      const campaign = campaignFixture({ counts: { total, sent: 0, pending: total, removed: 0 } });
+      service.create.and.returnValue(of({ campaign, skipped: [] }));
+      store.dispatch(
+        new CreateCampaign({ title: "Pagos", reason: "other", messageTemplate: "Hola" }),
+      );
+      return snackbar.showSuccess.calls.mostRecent().args;
+    };
+
+    expect(create(6)).toEqual(["Notificación creada con 6 clientes", "Pagos de diciembre"]);
+    expect(create(1)).toEqual(["Notificación creada con 1 cliente", "Pagos de diciembre"]);
+    expect(create(0)).toEqual(["Notificación creada sin clientes", "Pagos de diciembre"]);
+  });
+
   it("marks a recipient sent and updates the counts of detail and list", () => {
     loadDetail();
     service.markSent.and.returnValue(

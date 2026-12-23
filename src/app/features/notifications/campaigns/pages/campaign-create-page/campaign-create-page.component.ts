@@ -10,20 +10,10 @@ import {
   RecipientPickerComponent,
   RecipientPickerValue,
 } from "../../components/recipient-picker/recipient-picker.component";
-import {
-  Campaign,
-  CampaignReason,
-  CampaignSkipped,
-  CreateCampaignRequest,
-} from "../../interface/campaign.interface";
-import { ClearCreateCampaignResult, CreateCampaign } from "../../state/campaigns.actions";
+import { CampaignReason, CreateCampaignRequest } from "../../interface/campaign.interface";
+import { CreateCampaign } from "../../state/campaigns.actions";
 import { CampaignsState } from "../../state/campaigns.state";
-import {
-  CAMPAIGN_REASONS,
-  reasonLabel,
-  skipReasonLabel,
-  unreachableHint,
-} from "../../utils/campaign.util";
+import { CAMPAIGN_REASONS, reasonLabel, unreachableHint } from "../../utils/campaign.util";
 
 /**
  * "Nueva notificación": title, reason, default message with {nombre} and the
@@ -50,19 +40,12 @@ export class CampaignCreatePageComponent implements OnInit, OnDestroy {
   @ViewChild("reasonField") reasonField?: NgModel;
   @ViewChild("messageField") messageField?: NgModel;
 
-  /** The result replaces the form, so focus moves there instead of being lost. */
-  @ViewChild("resultTitle") set resultTitle(heading: ElementRef<HTMLElement> | undefined) {
-    heading?.nativeElement.focus();
-  }
-
   title = "";
   reason: CampaignReason | "" = "";
   message = "";
   recipients: RecipientPickerValue | null = null;
 
   creating = false;
-  created: Campaign | null = null;
-  skipped: CampaignSkipped[] = [];
 
   private readonly destroy$ = new Subject<void>();
 
@@ -72,7 +55,6 @@ export class CampaignCreatePageComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.store.dispatch(new ClearCreateCampaignResult());
     this.store
       .select(CampaignsState.creating)
       .pipe(takeUntil(this.destroy$))
@@ -160,19 +142,19 @@ export class CampaignCreatePageComponent implements OnInit, OnDestroy {
 
     this.store
       .dispatch(new CreateCampaign(request))
-      .pipe(catchError(() => of(null)))
+      .pipe(
+        catchError(() => of(null)),
+        takeUntil(this.destroy$),
+      )
       .subscribe((result) => {
-        if (result === null) return;
-        this.created = this.store.selectSnapshot(CampaignsState.created);
-        this.skipped = this.store.selectSnapshot(CampaignsState.skipped);
+        const created = this.store.selectSnapshot(CampaignsState.created);
+        if (result === null || !created) return;
+        // Keeps the button locked until the page changes, and leaves the filled
+        // form out of the history: either one could create a duplicate.
+        this.creating = true;
+        this.router.navigate(["/notificaciones", created.id], { replaceUrl: true });
       });
   }
 
-  goToDetail(): void {
-    if (!this.created) return;
-    this.router.navigate(["/notificaciones", this.created.id]);
-  }
-
-  skipReasonLabel = skipReasonLabel;
   readonly unreachableHint = unreachableHint;
 }

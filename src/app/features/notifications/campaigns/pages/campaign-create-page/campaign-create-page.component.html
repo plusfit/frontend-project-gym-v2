@@ -8,170 +8,136 @@
       <h2 class="!m-0 !text-2xl !font-bold text-gray-900">Nueva notificación</h2>
     </div>
 
-    @if (created) {
-      <section class="sheet" aria-labelledby="campaign-created-title" data-testid="create-result">
-        <div class="sheet-section">
-          <h3 id="campaign-created-title" class="step-title result-title" tabindex="-1" #resultTitle>
-            <i class="ph-check-circle" aria-hidden="true"></i>
-            <span>"{{ created.title }}" quedó creada con {{ created.counts.total }} {{ created.counts.total === 1 ? "cliente" : "clientes" }}</span>
-          </h3>
-
-          @if (skipped.length > 0) {
-            <div class="warning-box" data-testid="skipped-list">
-              <p>
-                <i class="ph-warning" aria-hidden="true"></i>
-                {{ skipped.length }} {{ skipped.length === 1 ? "cliente no se agregó" : "clientes no se agregaron" }}:
-              </p>
-              <ul class="skipped-list">
-                @for (item of skipped; track item.clientId) {
-                  <li>
-                    <strong>{{ item.name || item.clientId }}</strong>
-                    <span>{{ skipReasonLabel(item.reason) }}</span>
-                  </li>
-                }
-              </ul>
-            </div>
-          } @else {
-            <p class="step-help" data-testid="skipped-none">Todos los clientes elegidos quedaron en la lista.</p>
-          }
-
-          <div class="step-actions result-actions">
-            <button type="button" class="primary" data-testid="go-to-detail" (click)="goToDetail()">Ir a enviar</button>
+    <div class="sheet">
+      <section class="sheet-section" aria-labelledby="campaign-data-title">
+        <h3 id="campaign-data-title" class="step-title">
+          <span class="step-number" aria-hidden="true">1</span>
+          Datos de la notificación
+        </h3>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="campaign-title">Título</label>
+            <input
+              id="campaign-title"
+              type="text"
+              maxlength="120"
+              placeholder="Ej.: Recordatorio de pago de diciembre"
+              data-testid="title-input"
+              aria-required="true"
+              aria-describedby="campaign-title-note"
+              [attr.aria-invalid]="showTitleError"
+              [(ngModel)]="title"
+              #titleField="ngModel"
+            />
+            <p id="campaign-title-note" class="field-note" [class.field-note--error]="showTitleError" data-testid="title-note">
+              {{ showTitleError ? "Escribí un título." : "Solo lo ve el equipo, para reconocerla en la lista." }}
+            </p>
+          </div>
+          <div class="form-field">
+            <label for="campaign-reason">Motivo</label>
+            <select
+              id="campaign-reason"
+              data-testid="reason-select"
+              aria-required="true"
+              aria-describedby="campaign-reason-note"
+              [attr.aria-invalid]="showReasonError"
+              [(ngModel)]="reason"
+              #reasonField="ngModel"
+            >
+              <option value="" disabled>Elegí un motivo</option>
+              @for (option of reasons; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+            <p id="campaign-reason-note" class="field-note field-note--error" data-testid="reason-note">
+              {{ showReasonError ? "Elegí un motivo." : "" }}
+            </p>
           </div>
         </div>
       </section>
-    } @else {
-      <div class="sheet">
-        <section class="sheet-section" aria-labelledby="campaign-data-title">
-          <h3 id="campaign-data-title" class="step-title">
-            <span class="step-number" aria-hidden="true">1</span>
-            Datos de la notificación
-          </h3>
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="campaign-title">Título</label>
-              <input
-                id="campaign-title"
-                type="text"
-                maxlength="120"
-                placeholder="Ej.: Recordatorio de pago de diciembre"
-                data-testid="title-input"
+
+      <section class="sheet-section" aria-labelledby="campaign-message-title">
+        <h3 id="campaign-message-title" class="step-title">
+          <span class="step-number" aria-hidden="true">2</span>
+          Mensaje
+        </h3>
+
+        <div class="compose-grid">
+          <div class="compose-editor">
+            <div class="compose-head">
+              <label for="campaign-message" class="compose-label">Texto para WhatsApp</label>
+              <button type="button" class="token-button" (click)="insertNameToken()">Insertar {{ NAME_TOKEN }}</button>
+            </div>
+            <div class="message-field">
+              <textarea
+                id="campaign-message"
+                #composeArea
+                rows="9"
+                placeholder="Hola {nombre}, …"
+                data-testid="message-input"
                 aria-required="true"
-                aria-describedby="campaign-title-note"
-                [attr.aria-invalid]="showTitleError"
-                [(ngModel)]="title"
-                #titleField="ngModel"
-              />
-              <p id="campaign-title-note" class="field-note" [class.field-note--error]="showTitleError" data-testid="title-note">
-                {{ showTitleError ? "Escribí un título." : "Solo lo ve el equipo, para reconocerla en la lista." }}
-              </p>
+                aria-describedby="campaign-message-error campaign-message-help"
+                [attr.aria-invalid]="showMessageError"
+                [(ngModel)]="message"
+                #messageField="ngModel"
+              ></textarea>
             </div>
-            <div class="form-field">
-              <label for="campaign-reason">Motivo</label>
-              <select
-                id="campaign-reason"
-                data-testid="reason-select"
-                aria-required="true"
-                aria-describedby="campaign-reason-note"
-                [attr.aria-invalid]="showReasonError"
-                [(ngModel)]="reason"
-                #reasonField="ngModel"
-              >
-                <option value="" disabled>Elegí un motivo</option>
-                @for (option of reasons; track option.value) {
-                  <option [value]="option.value">{{ option.label }}</option>
-                }
-              </select>
-              <p id="campaign-reason-note" class="field-note field-note--error" data-testid="reason-note">
-                {{ showReasonError ? "Elegí un motivo." : "" }}
+            <div class="message-notes">
+              <p id="campaign-message-error" class="field-note field-note--error" data-testid="message-note">
+                {{ showMessageError ? "Escribí el mensaje." : "" }}
               </p>
+              <p class="char-count">{{ message.length }} / 4096 caracteres</p>
             </div>
+            <p id="campaign-message-help" class="step-help">
+              <code>{{ NAME_TOKEN }}</code> se reemplaza por el nombre de cada cliente. Para dar formato:
+              <code>*negrita*</code> y <code>_cursiva_</code>.
+            </p>
           </div>
-        </section>
 
-        <section class="sheet-section" aria-labelledby="campaign-message-title">
-          <h3 id="campaign-message-title" class="step-title">
-            <span class="step-number" aria-hidden="true">2</span>
-            Mensaje
-          </h3>
-
-          <div class="compose-grid">
-            <div class="compose-editor">
-              <div class="compose-head">
-                <label for="campaign-message" class="compose-label">Texto para WhatsApp</label>
-                <button type="button" class="token-button" (click)="insertNameToken()">Insertar {{ NAME_TOKEN }}</button>
-              </div>
-              <div class="message-field">
-                <textarea
-                  id="campaign-message"
-                  #composeArea
-                  rows="9"
-                  placeholder="Hola {nombre}, …"
-                  data-testid="message-input"
-                  aria-required="true"
-                  aria-describedby="campaign-message-error campaign-message-help"
-                  [attr.aria-invalid]="showMessageError"
-                  [(ngModel)]="message"
-                  #messageField="ngModel"
-                ></textarea>
-              </div>
-              <div class="message-notes">
-                <p id="campaign-message-error" class="field-note field-note--error" data-testid="message-note">
-                  {{ showMessageError ? "Escribí el mensaje." : "" }}
-                </p>
-                <p class="char-count">{{ message.length }} / 4096 caracteres</p>
-              </div>
-              <p id="campaign-message-help" class="step-help">
-                <code>{{ NAME_TOKEN }}</code> se reemplaza por el nombre de cada cliente. Para dar formato:
-                <code>*negrita*</code> y <code>_cursiva_</code>.
-              </p>
-            </div>
-
-            <aside class="compose-preview" aria-label="Vista previa del mensaje">
-              <p class="compose-head compose-label">Vista previa, con "Ana" de ejemplo</p>
-              <div class="chat-mock">
-                @if (message.trim().length > 0) {
-                  <div class="chat-bubble">
-                    <span class="bubble-body" data-testid="message-preview" [innerHTML]="previewMessage | whatsappFormat"></span>
-                  </div>
-                } @else {
-                  <p class="preview-empty">Escribí el mensaje para verlo como le llega al cliente.</p>
-                }
-              </div>
-            </aside>
-          </div>
-        </section>
-
-        <section class="sheet-section" aria-labelledby="campaign-recipients-title">
-          <h3 id="campaign-recipients-title" class="step-title">
-            <span class="step-number" aria-hidden="true">3</span>
-            Destinatarios
-          </h3>
-          <p class="step-help">La lista queda fija al crear la notificación. Después podés sumar o quitar clientes.</p>
-          <app-recipient-picker (valueChange)="onRecipientsChange($event)"></app-recipient-picker>
-        </section>
-
-        <div class="action-bar">
-          <p class="action-status" role="status" data-testid="create-status">
-            @if (missingFields.length > 0) {
-              Falta completar: <strong>{{ missingFields.join(", ") }}</strong>
-            } @else {
-              <strong>{{ recipientCount }} {{ recipientCount === 1 ? "cliente elegido" : "clientes elegidos" }}.</strong>
-              @if (recipients && recipients.withoutPhone > 0) {
-                {{ unreachableHint(recipients.withoutPhone) }}
+          <aside class="compose-preview" aria-label="Vista previa del mensaje">
+            <p class="compose-head compose-label">Vista previa, con "Ana" de ejemplo</p>
+            <div class="chat-mock">
+              @if (message.trim().length > 0) {
+                <div class="chat-bubble">
+                  <span class="bubble-body" data-testid="message-preview" [innerHTML]="previewMessage | whatsappFormat"></span>
+                </div>
+              } @else {
+                <p class="preview-empty">Escribí el mensaje para verlo como le llega al cliente.</p>
               }
-            }
-          </p>
-          <a routerLink="/notificaciones" class="action-cancel">Cancelar</a>
-          <button type="button" class="action-submit" data-testid="create-button" [disabled]="!canCreate" (click)="create()">
-            @if (creating) {
-              Creando…
-            } @else {
-              Crear notificación para {{ recipientCount }} {{ recipientCount === 1 ? "cliente" : "clientes" }}
-            }
-          </button>
+            </div>
+          </aside>
         </div>
+      </section>
+
+      <section class="sheet-section" aria-labelledby="campaign-recipients-title">
+        <h3 id="campaign-recipients-title" class="step-title">
+          <span class="step-number" aria-hidden="true">3</span>
+          Destinatarios
+        </h3>
+        <p class="step-help">La lista queda fija al crear la notificación. Después podés sumar o quitar clientes.</p>
+        <app-recipient-picker (valueChange)="onRecipientsChange($event)"></app-recipient-picker>
+      </section>
+
+      <div class="action-bar">
+        <p class="action-status" role="status" data-testid="create-status">
+          @if (missingFields.length > 0) {
+            Falta completar: <strong>{{ missingFields.join(", ") }}</strong>
+          } @else {
+            <strong>{{ recipientCount }} {{ recipientCount === 1 ? "cliente elegido" : "clientes elegidos" }}.</strong>
+            @if (recipients && recipients.withoutPhone > 0) {
+              {{ unreachableHint(recipients.withoutPhone) }}
+            }
+          }
+        </p>
+        <a routerLink="/notificaciones" class="action-cancel">Cancelar</a>
+        <button type="button" class="action-submit" data-testid="create-button" [disabled]="!canCreate" (click)="create()">
+          @if (creating) {
+            Creando…
+          } @else {
+            Crear notificación para {{ recipientCount }} {{ recipientCount === 1 ? "cliente" : "clientes" }}
+          }
+        </button>
       </div>
-    }
+    </div>
   </div>
 </section>

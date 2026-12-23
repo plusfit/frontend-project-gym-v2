@@ -222,8 +222,7 @@
 }
 
 .action-cancel,
-.action-submit,
-.result-actions .primary {
+.action-submit {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -244,15 +243,13 @@
   background: #f3f4f6;
 }
 
-.action-submit,
-.result-actions .primary {
+.action-submit {
   background: #047857;
   box-shadow: none;
   color: #fff;
 }
 
-.action-submit:hover:not(:disabled),
-.result-actions .primary:hover:not(:disabled) {
+.action-submit:hover:not(:disabled) {
   background: #065f46;
   box-shadow: none;
   transform: none;
@@ -267,42 +264,9 @@
 .token-button:focus-visible,
 .action-cancel:focus-visible,
 .action-submit:focus-visible,
-.result-actions .primary:focus-visible,
 .page-heading a:focus-visible {
   outline: 2px solid #2563eb;
   outline-offset: 2px;
-}
-
-/* Result */
-.result-title {
-  align-items: flex-start;
-  outline: none;
-}
-
-.result-title i {
-  flex-shrink: 0;
-  margin-top: 0.125rem;
-  color: #15803d;
-  font-size: 1.375rem;
-}
-
-.result-actions {
-  justify-content: flex-start;
-}
-
-.skipped-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.skipped-list li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.5rem;
 }
 
 @media (max-width: 720px) {

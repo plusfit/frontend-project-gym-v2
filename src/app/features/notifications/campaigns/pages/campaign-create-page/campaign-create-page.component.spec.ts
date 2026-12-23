@@ -2,8 +2,9 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { SnackBarService } from "@core/services/snackbar.service";
 import { NgxsModule } from "@ngxs/store";
-import { of, throwError } from "rxjs";
+import { Subject, of, throwError } from "rxjs";
 import { ClientService } from "../../../../client/services/client.service";
+import { CreateCampaignResponse } from "../../interface/campaign.interface";
 import { CampaignService } from "../../services/campaign.service";
 import { CampaignsState } from "../../state/campaigns.state";
 import { campaignFixture } from "../../testing/campaign.fixtures";
@@ -14,6 +15,7 @@ describe("CampaignCreatePageComponent", () => {
   let component: CampaignCreatePageComponent;
   let service: jasmine.SpyObj<CampaignService>;
   let clientService: jasmine.SpyObj<ClientService>;
+  let navigate: jasmine.Spy;
 
   beforeEach(async () => {
     service = jasmine.createSpyObj("CampaignService", ["create"]);
@@ -43,6 +45,7 @@ describe("CampaignCreatePageComponent", () => {
       ],
     }).compileComponents();
 
+    navigate = spyOn(TestBed.inject(Router), "navigate").and.resolveTo(true);
     fixture = TestBed.createComponent(CampaignCreatePageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -124,7 +127,7 @@ describe("CampaignCreatePageComponent", () => {
     });
   });
 
-  it("sends exactly the picked client ids in manual mode and shows skipped after creating", () => {
+  it("sends exactly the picked client ids in manual mode", () => {
     fill();
     el().querySelector<HTMLInputElement>("[data-testid='mode-manual']")!.click();
     fixture.detectChanges();
@@ -153,13 +156,6 @@ describe("CampaignCreatePageComponent", () => {
       messageTemplate: "Hola {nombre}, te recordamos el pago",
       clientIds: ["a", "b"],
     });
-    const skipped = el().querySelector("[data-testid='skipped-list']")!;
-    expect(skipped.textContent).toContain("Beto");
-    expect(skipped.textContent).toContain("Sin teléfono registrado");
-
-    const navigate = spyOn(TestBed.inject(Router), "navigate");
-    el().querySelector<HTMLButtonElement>("[data-testid='go-to-detail']")!.click();
-    expect(navigate).toHaveBeenCalledWith(["/notificaciones", "c7"]);
   });
 
   const text = (testId: string): string =>
@@ -214,12 +210,45 @@ describe("CampaignCreatePageComponent", () => {
     expect(el().querySelector("[data-testid='retry-load']")).toBeNull();
   });
 
-  it("moves focus to the result after creating", () => {
-    document.body.appendChild(el());
-    fill();
-    service.create.and.returnValue(of({ campaign: campaignFixture({ id: "c7" }), skipped: [] }));
+  const clickCreate = (): void => {
     el().querySelector<HTMLButtonElement>("[data-testid='create-button']")!.click();
     fixture.detectChanges();
-    expect(document.activeElement?.id).toBe("campaign-created-title");
+  };
+
+  it("replaces the form with the send list after creating, and cannot create twice", () => {
+    fill();
+    service.create.and.returnValue(of({ campaign: campaignFixture({ id: "c7" }), skipped: [] }));
+
+    clickCreate();
+    clickCreate();
+
+    expect(service.create).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledOnceWith(["/notificaciones", "c7"], { replaceUrl: true });
+  });
+
+  it("stays on the form with its data when the creation fails", () => {
+    fill();
+    service.create.and.returnValue(throwError(() => new Error("offline")));
+
+    clickCreate();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.title).toBe("Pagos de diciembre");
+    expect(component.message).toBe("Hola {nombre}, te recordamos el pago");
+    expect(component.recipientCount).toBe(2);
+    expect(component.canCreate).toBeTrue();
+  });
+
+  it("does not navigate when the person left the form before the creation finished", () => {
+    fill();
+    const response = new Subject<CreateCampaignResponse>();
+    service.create.and.returnValue(response);
+    clickCreate();
+
+    fixture.destroy();
+    response.next({ campaign: campaignFixture({ id: "c7" }), skipped: [] });
+    response.complete();
+
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

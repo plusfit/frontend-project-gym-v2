@@ -2,11 +2,12 @@ import { HttpErrorResponse } from "@angular/common/http";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ActivatedRoute, convertToParamMap, provideRouter } from "@angular/router";
 import { SnackBarService } from "@core/services/snackbar.service";
-import { NgxsModule } from "@ngxs/store";
+import { NgxsModule, Store } from "@ngxs/store";
 import { of, throwError } from "rxjs";
 import { ClientService } from "../../../../client/services/client.service";
-import { CampaignDetail } from "../../interface/campaign.interface";
+import { CampaignDetail, CampaignSkipped } from "../../interface/campaign.interface";
 import { CampaignService } from "../../services/campaign.service";
+import { CreateCampaign } from "../../state/campaigns.actions";
 import { CampaignsState } from "../../state/campaigns.state";
 import { campaignFixture, recipientFixture } from "../../testing/campaign.fixtures";
 import { CampaignDetailPageComponent } from "./campaign-detail-page.component";
@@ -20,7 +21,10 @@ describe("CampaignDetailPageComponent send queue", () => {
   const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
   const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
-  async function setup(detail: CampaignDetail): Promise<void> {
+  async function setup(
+    detail: CampaignDetail,
+    justCreated?: { id: string; skipped: CampaignSkipped[] },
+  ): Promise<void> {
     service = jasmine.createSpyObj("CampaignService", [
       "get",
       "list",
@@ -31,6 +35,7 @@ describe("CampaignDetailPageComponent send queue", () => {
       "addRecipients",
       "close",
       "reopen",
+      "create",
     ]);
     service.get.and.returnValue(of(detail));
     snackbar = jasmine.createSpyObj("SnackBarService", ["showError", "showSuccess"]);
@@ -58,6 +63,18 @@ describe("CampaignDetailPageComponent send queue", () => {
       ],
     }).compileComponents();
 
+    if (justCreated) {
+      const campaign = campaignFixture({ id: justCreated.id });
+      service.create.and.returnValue(of({ campaign, skipped: justCreated.skipped }));
+      TestBed.inject(Store).dispatch(
+        new CreateCampaign({ title: "Pagos", reason: "other", messageTemplate: "Hola" }),
+      );
+    }
+
+    openPage();
+  }
+
+  function openPage(): void {
     fixture = TestBed.createComponent(CampaignDetailPageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -281,6 +298,72 @@ describe("CampaignDetailPageComponent send queue", () => {
     box.querySelector<HTMLButtonElement>("button")!.click();
     fixture.detectChanges();
     expect(el().querySelector("[data-testid='add-skipped']")).toBeNull();
+  });
+
+  const beto: CampaignSkipped = { clientId: "cl5", name: "Beto", reason: "no_phone" };
+  const skippedBox = () => el().querySelector("[data-testid='add-skipped']");
+
+  it("shows the clients skipped by the creation and keeps them while sending", async () => {
+    await setup(
+      { campaign: campaignFixture(), recipients: [recipientFixture()] },
+      { id: "c1", skipped: [beto] },
+    );
+    expect(skippedBox()!.textContent).toContain("1 cliente no se agregó");
+    expect(skippedBox()!.textContent).toContain("Beto");
+    expect(skippedBox()!.textContent).toContain("Sin teléfono registrado");
+
+    spyOn(window, "open");
+    service.markSent.and.returnValue(
+      of({ id: "r1", status: "sent", sentAt: new Date().toISOString() }),
+    );
+    click(items()[0], "send-button");
+    expect(skippedBox()).not.toBeNull();
+  });
+
+  it("explains the skipped clients when the creation left the list empty", async () => {
+    await setup({ campaign: campaignFixture(), recipients: [] }, { id: "c1", skipped: [beto] });
+    expect(skippedBox()!.textContent).toContain("Beto");
+    expect(el().querySelector("[data-testid='recipients-empty']")).not.toBeNull();
+  });
+
+  it("shows no skipped box when the creation skipped nobody", async () => {
+    await setup(
+      { campaign: campaignFixture(), recipients: [recipientFixture()] },
+      { id: "c1", skipped: [] },
+    );
+    expect(skippedBox()).toBeNull();
+  });
+
+  it("does not show the skipped clients of another notification, nor again later", async () => {
+    await setup(
+      { campaign: campaignFixture(), recipients: [recipientFixture()] },
+      { id: "other", skipped: [beto] },
+    );
+    expect(skippedBox()).toBeNull();
+    expect(TestBed.inject(Store).selectSnapshot(CampaignsState.skipped)).toEqual([]);
+  });
+
+  it("shows the skipped clients only on the first visit", async () => {
+    await setup(
+      { campaign: campaignFixture(), recipients: [recipientFixture()] },
+      { id: "c1", skipped: [beto] },
+    );
+    fixture.destroy();
+    openPage();
+    expect(skippedBox()).toBeNull();
+  });
+
+  it("moves focus to the title only when arriving from the creation", async () => {
+    await setup(
+      { campaign: campaignFixture(), recipients: [recipientFixture()] },
+      { id: "c1", skipped: [] },
+    );
+    const title = () => el().querySelector<HTMLElement>("[data-testid='detail-title']")!;
+    expect(document.activeElement).toBe(title());
+
+    fixture.destroy();
+    openPage();
+    expect(document.activeElement).not.toBe(title());
   });
 
   it("keeps the queue working when mark-sent answers 409 for a removed recipient", async () => {

@@ -14,7 +14,12 @@ import {
   CampaignService,
   RecipientMutationResult,
 } from "../services/campaign.service";
-import { countRecipients, mergeRecipient, sortNewestFirst } from "../utils/campaign.util";
+import {
+  countRecipients,
+  createdNotice,
+  mergeRecipient,
+  sortNewestFirst,
+} from "../utils/campaign.util";
 import {
   AddCampaignRecipients,
   ClearCreateCampaignResult,
@@ -208,7 +213,7 @@ export class CampaignsState {
             ...ctx.getState().items.filter((item) => item.id !== campaign.id),
           ]),
         });
-        this.snackbar.showSuccess("Notificación creada", campaign.title);
+        this.snackbar.showSuccess(createdNotice(campaign.counts.total), campaign.title);
       }),
       catchError((error) => {
         ctx.patchState({ creating: false });

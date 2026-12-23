@@ -1,5 +1,5 @@
 import { DatePipe } from "@angular/common";
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { SnackBarService } from "@core/services/snackbar.service";
 import { Store } from "@ngxs/store";
@@ -18,6 +18,7 @@ import {
 } from "../../interface/campaign.interface";
 import {
   AddCampaignRecipients,
+  ClearCreateCampaignResult,
   CloseCampaign,
   LoadCampaignDetail,
   MarkCampaignRecipientSent,
@@ -67,11 +68,19 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
   now = new Date();
 
   addingOpen = false;
-  /** Clients the last "agregar clientes" could not add, shown until dismissed. */
+  /** Clients the creation or the last "agregar clientes" left out, shown until dismissed. */
   addSkipped: CampaignSkipped[] = [];
   toAdd: RecipientPickerValue | null = null;
   adding = false;
 
+  /** Arriving from the creation form, focus moves here instead of being lost. */
+  @ViewChild("detailTitle") set detailTitle(heading: ElementRef<HTMLElement> | undefined) {
+    if (!heading || !this.justCreated) return;
+    this.justCreated = false;
+    heading.nativeElement.focus();
+  }
+
+  private justCreated = false;
   private undoExpired = new Set<string>();
   private busy = new Set<string>();
   private readonly destroy$ = new Subject<void>();
@@ -123,7 +132,7 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       this.campaignId = params.get("id") ?? "";
       this.activeId = null;
-      this.addSkipped = [];
+      this.takeCreateResult();
       if (this.campaignId) this.reload();
     });
   }
@@ -131,6 +140,13 @@ export class CampaignDetailPageComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** Reads the creation result once, and only for the notification just created. */
+  private takeCreateResult(): void {
+    this.justCreated = this.store.selectSnapshot(CampaignsState.created)?.id === this.campaignId;
+    this.addSkipped = this.justCreated ? this.store.selectSnapshot(CampaignsState.skipped) : [];
+    this.store.dispatch(new ClearCreateCampaignResult());
   }
 
   /** The detail in the store may still be the previous campaign while loading. */

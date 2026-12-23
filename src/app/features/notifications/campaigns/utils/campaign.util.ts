@@ -219,3 +219,9 @@ export function sortNewestFirst(items: Campaign[]): Campaign[] {
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
 }
+
+/** "Notificación creada con 6 clientes"; every chosen client may have been skipped. */
+export function createdNotice(total: number): string {
+  if (total === 0) return "Notificación creada sin clientes";
+  return `Notificación creada con ${total} ${total === 1 ? "cliente" : "clientes"}`;
+}
