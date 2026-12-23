@@ -207,6 +207,22 @@
               clientInfo.address
             }}</span>
           </div>
+          <div
+            class="p-5 bg-blue-50 rounded-lg shadow-sm hover:shadow-md transition-shadow border border-blue-100 flex flex-col"
+            data-testid="last-contact"
+          >
+            <span class="text-gray-500 text-sm mb-1">Último contacto</span>
+            @if (lastContactLoading$ | async) {
+              <span class="text-lg font-medium text-gray-400">Cargando…</span>
+            } @else {
+              @if (lastContact$ | async; as lastContact) {
+                <span class="text-lg font-medium text-gray-800">{{ lastContact.sentAt | date: "dd/MM/yyyy HH:mm" }}</span>
+                <span class="text-sm text-gray-600">{{ reasonLabel(lastContact.reason) }} · {{ lastContact.sentByName }}</span>
+              } @else {
+                <span class="text-lg font-medium text-gray-500">Sin contactos registrados</span>
+              }
+            }
+          </div>
         </div>
       </div>
 

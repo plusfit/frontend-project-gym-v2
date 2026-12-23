@@ -28,6 +28,9 @@ import { PaymentsPageComponent } from "@features/payments/pages/payments-page/pa
 import { NotificationPageComponent } from "@features/notifications/pages/notification-page/notification-page.component";
 import { WhatsappBulkPageComponent } from "@features/notifications/pages/whatsapp-bulk-page/whatsapp-bulk-page.component";
 import { whatsappBulkDraftGuard } from "@features/notifications/guards/whatsapp-bulk-draft.guard";
+import { CampaignListPageComponent } from "@features/notifications/campaigns/pages/campaign-list-page/campaign-list-page.component";
+import { CampaignCreatePageComponent } from "@features/notifications/campaigns/pages/campaign-create-page/campaign-create-page.component";
+import { CampaignDetailPageComponent } from "@features/notifications/campaigns/pages/campaign-detail-page/campaign-detail-page.component";
 import { FeedbackPageComponent } from "@features/feedback/pages/feedback-page/feedback-page.component";
 
 export const routes: Routes = [
@@ -114,12 +117,26 @@ export const routes: Routes = [
       },
       {
         path: "notificaciones",
+        component: CampaignListPageComponent,
+      },
+      {
+        path: "notificaciones/nueva",
+        component: CampaignCreatePageComponent,
+      },
+      // Replaced by notification campaigns: no longer linked from the UI, kept
+      // reachable by URL until the legacy flows are retired.
+      {
+        path: "notificaciones/sueltas",
         component: NotificationPageComponent,
       },
       {
         path: "notificaciones/envio-masivo",
         component: WhatsappBulkPageComponent,
         canDeactivate: [whatsappBulkDraftGuard], // 📝 Confirma antes de perder el borrador
+      },
+      {
+        path: "notificaciones/:id",
+        component: CampaignDetailPageComponent,
       },
       {
         path: "feedback",

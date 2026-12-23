@@ -16,8 +16,16 @@
     border: 0;
 }
 
-/* Shared checkbox look: native inputs tinted to the WhatsApp-flow accent. */
-.bulk-send-container input[type="checkbox"] {
+/*
+ * Shared checkbox look: native inputs tinted to the WhatsApp-flow accent.
+ * src/styles.css styles every `input` as a full-width text field (width, padding,
+ * shadow), so each of those has to be undone here.
+ */
+.bulk-send-container input[type="checkbox"],
+.recipient-picker input[type="checkbox"] {
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
     width: 1.05rem;
     height: 1.05rem;
     accent-color: #059669;
@@ -119,7 +127,10 @@
 
 .search-field input {
     flex: 1;
+    min-width: 0;
+    padding: 0.25rem 0;
     border: none;
+    box-shadow: none;
     outline: none;
     font-size: 0.875rem;
     background: transparent;
@@ -137,6 +148,7 @@
 }
 
 .filter-chip {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
@@ -168,8 +180,9 @@
     font-weight: 600;
 }
 
-/* The chip itself is the visual control; the checkbox stays for a11y/forms. */
-.filter-chip input[type="checkbox"] {
+/* The chip itself is the visual control; the native input stays for a11y/forms. */
+.filter-chip input[type="checkbox"],
+.filter-chip input[type="radio"] {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -264,6 +277,7 @@
     font-weight: 600;
     color: #334155;
     cursor: pointer;
+    white-space: nowrap;
 }
 
 .total-count {
@@ -358,10 +372,18 @@
 
 .recipient-name {
     flex: 1;
+    min-width: 0;
     color: #0f172a;
     font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Phone and badges keep one line; the name is what gives way and truncates. */
+.recipient-phone,
+.recipient-list app-badge {
+    flex-shrink: 0;
     white-space: nowrap;
 }
 
@@ -377,6 +399,36 @@
 .recipient-phone i {
     color: #059669;
     font-size: 1rem;
+}
+
+/* Narrow screens: the phone or badge goes under the name so the name stays readable. */
+@media (max-width: 640px) {
+    .recipient-table-head {
+        flex-wrap: wrap;
+        padding: 0.7rem 0.75rem;
+    }
+
+    .recipient-list label {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr);
+        gap: 0 0.6rem;
+        padding: 0.55rem 0.75rem;
+    }
+
+    .recipient-list label:not(:has(input)) {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .recipient-list label input,
+    .recipient-avatar {
+        grid-row: 1 / span 2;
+    }
+
+    .recipient-phone,
+    .recipient-list app-badge {
+        grid-column: -2 / -1;
+        justify-self: start;
+    }
 }
 
 /* Feedback states */

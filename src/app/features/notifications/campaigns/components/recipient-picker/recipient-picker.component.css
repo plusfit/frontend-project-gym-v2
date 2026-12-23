@@ -1,0 +1,238 @@
+.recipient-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+/* Set by a page that pins a bar to the bottom of the viewport. */
+.recipient-picker :is(input, button) {
+  scroll-margin-bottom: var(--sticky-bar-clearance, 0);
+}
+
+/*
+ * How to choose (radio) and what to filter by (checkbox) are different decisions,
+ * so they do not share a shape: visible radios here, pills below.
+ */
+.mode-switch {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.5rem;
+}
+
+.mode-option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #94a3b8;
+  border-radius: 0.6rem;
+  background: #fff;
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mode-option:hover {
+  background: #f8fafc;
+}
+
+.mode-option.on {
+  border-color: #047857;
+  background: #ecfdf5;
+  color: #065f46;
+  font-weight: 600;
+}
+
+/* Undoes the global text-field look of every `input`, as bulk-send does for checkboxes. */
+.mode-option input[type="radio"] {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  accent-color: #047857;
+  cursor: pointer;
+}
+
+.filters {
+  flex-flow: row wrap;
+  align-items: center;
+}
+
+.search-field {
+  flex: 1 1 16rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.875rem;
+  border-color: #94a3b8;
+  border-radius: 0.6rem;
+  color: #64748b;
+}
+
+.search-field:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 1px #2563eb;
+  color: #2563eb;
+}
+
+.search-field input {
+  font-size: 1rem;
+}
+
+.search-field input::placeholder {
+  color: #64748b;
+}
+
+.filter-chip {
+  min-height: 2.25rem;
+  border-color: #94a3b8;
+  color: #334155;
+}
+
+.filter-chip.on {
+  border-color: #047857;
+}
+
+/* The check keeps the active filter readable without relying on color. */
+.filter-chip.on::before {
+  content: "";
+  width: 0.375rem;
+  height: 0.6875rem;
+  margin: -0.125rem 0.125rem 0 0.125rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* How many clients the current choice adds: same place and look in both modes. */
+.picker-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.6rem;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.picker-count p {
+  margin: 0;
+}
+
+.picker-count strong {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.picker-count--empty {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.picker-count__skipped {
+  color: #92400e;
+}
+
+.clear-selection {
+  min-height: 2rem;
+  color: #065f46;
+  font-size: 0.8125rem;
+}
+
+.recipient-table {
+  border-color: #cbd5e1;
+  border-radius: 0.6rem;
+  box-shadow: none;
+}
+
+.recipient-list {
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.recipient-list label {
+  min-height: 2.75rem;
+}
+
+.recipient-avatar {
+  border: 0;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.total-count {
+  color: #475569;
+}
+
+/* Same height as a short list, so filtering does not make the page jump. */
+.feedback-panel {
+  justify-content: center;
+  min-height: 14rem;
+}
+
+.empty-state p {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.empty-state span {
+  color: #475569;
+  text-align: center;
+}
+
+.error-message {
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+
+.error-message span {
+  flex: 1 1 12rem;
+}
+
+.retry-button {
+  min-height: 2.25rem;
+  border: 1px solid #b91c1c;
+  border-radius: 0.6rem;
+  background: #fff;
+  color: #b91c1c;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.retry-button:hover {
+  background: #fee2e2;
+}
+
+.mode-option:has(input:focus-visible),
+.filter-chip:has(input:focus-visible),
+.recipient-list input:focus-visible,
+.select-all input:focus-visible,
+.clear-selection:focus-visible,
+.retry-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .filter-chip,
+  .select-all,
+  .clear-selection,
+  .retry-button {
+    min-height: 2.75rem;
+  }
+
+  .search-field {
+    flex-basis: 100%;
+  }
+
+  .clear-selection {
+    padding-inline: 0;
+  }
+}

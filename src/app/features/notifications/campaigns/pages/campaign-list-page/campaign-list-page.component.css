@@ -1,0 +1,43 @@
+.campaign-filter {
+  min-width: 10rem;
+}
+
+/* src/styles.css gives every input a shadow; inside Material fields it shows as an underline. */
+.campaign-filter input {
+  box-shadow: none;
+}
+
+.campaign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.campaign-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  background: #fff;
+  text-decoration: none;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.campaign-card:hover,
+.campaign-card:focus-visible {
+  border-color: #60a5fa;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
+  outline: none;
+}
+
+.campaign-card--closed {
+  background: #f9fafb;
+}
+
+.campaign-title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #111827;
+}

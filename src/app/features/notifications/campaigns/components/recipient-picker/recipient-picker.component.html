@@ -1,0 +1,167 @@
+<div class="recipient-picker">
+    @if (allowFilterMode) {
+        <div class="mode-switch" role="radiogroup" aria-label="Cómo elegir los destinatarios">
+            <label class="mode-option" [class.on]="mode === 'filters'">
+                <input
+                    type="radio"
+                    name="recipient-mode"
+                    data-testid="mode-filters"
+                    [checked]="mode === 'filters'"
+                    (change)="setMode('filters')"
+                />
+                <span>Todos los que coinciden con el filtro</span>
+            </label>
+            <label class="mode-option" [class.on]="mode === 'manual'">
+                <input
+                    type="radio"
+                    name="recipient-mode"
+                    data-testid="mode-manual"
+                    [checked]="mode === 'manual'"
+                    (change)="setMode('manual')"
+                />
+                <span>Selección manual</span>
+            </label>
+        </div>
+    }
+
+    <div class="filters">
+        <label class="search-field">
+            <span class="visually-hidden">Buscar cliente por nombre, email o cédula</span>
+            <i class="ph-magnifying-glass" aria-hidden="true"></i>
+            <input
+                type="search"
+                placeholder="Nombre, email o cédula"
+                [ngModel]="filters.searchQ"
+                (ngModelChange)="onSearchQueryChange($event)"
+            />
+        </label>
+
+        <div class="filter-chips" role="group" aria-label="Filtros rápidos">
+            <label class="filter-chip" [class.on]="filters.withoutPlan">
+                <input
+                    type="checkbox"
+                    [ngModel]="filters.withoutPlan"
+                    (ngModelChange)="applyFilters({ withoutPlan: $event })"
+                />
+                Sin plan
+            </label>
+            <label class="filter-chip" [class.on]="filters.overdue">
+                <input
+                    type="checkbox"
+                    [ngModel]="filters.overdue"
+                    (ngModelChange)="applyFilters({ overdue: $event })"
+                />
+                Atrasados
+            </label>
+            <label class="filter-chip" [class.on]="filters.disabled">
+                <input
+                    type="checkbox"
+                    [ngModel]="filters.disabled"
+                    (ngModelChange)="applyFilters({ disabled: $event })"
+                />
+                Deshabilitados
+            </label>
+        </div>
+    </div>
+
+    @if (mode === 'manual') {
+        <div class="picker-count" [class.picker-count--empty]="selection.selectedCount === 0">
+            <p aria-live="polite" data-testid="selection-count">
+                @if (selection.selectedCount === 0) {
+                    Todavía no elegiste clientes.
+                } @else {
+                    <strong>{{ selection.selectedCount }}</strong>
+                    {{ selection.selectedCount === 1 ? "cliente elegido" : "clientes elegidos" }}{{
+                        selection.offScreenCount > 0 ? " (" + selection.offScreenCount + " fuera de este filtro)." : "."
+                    }}
+                    @if (value.withoutPhone > 0) {
+                        <span class="picker-count__skipped">{{ unreachableHint(value.withoutPhone) }}</span>
+                    }
+                }
+            </p>
+            @if (selection.selectedCount > 0) {
+                <button type="button" class="clear-selection" (click)="clearSelection()">Limpiar selección</button>
+            }
+        </div>
+    } @else if (!loading && !loadError) {
+        <div class="picker-count" [class.picker-count--empty]="matchTotal === 0">
+            <p data-testid="filter-match-count" aria-live="polite">
+                <strong>{{ matchTotal }}</strong>
+                {{ matchTotal === 1 ? "cliente coincide" : "clientes coinciden" }} con este filtro.
+                @if (visibleWithoutPhone > 0) {
+                    <span class="picker-count__skipped" data-testid="unreachable-hint">{{ unreachableHint(visibleWithoutPhone) }}</span>
+                }
+            </p>
+        </div>
+    }
+
+    @if (loading) {
+        <div class="feedback-panel" role="status">
+            <app-loader text="Cargando clientes…"></app-loader>
+        </div>
+    } @else if (loadError) {
+        <div class="error-message" role="alert">
+            <i class="ph-warning-circle" aria-hidden="true"></i>
+            <span>{{ loadError }}</span>
+            <button type="button" class="retry-button" data-testid="retry-load" (click)="retry()">Reintentar</button>
+        </div>
+    } @else if (selection.candidates.length === 0) {
+        <div class="feedback-panel empty-state" role="status">
+            <i class="ph-users-three" aria-hidden="true"></i>
+            <p>Ningún cliente coincide con este filtro.</p>
+            <span>Probá con otro término o destildá algún filtro.</span>
+        </div>
+    } @else {
+        <div class="recipient-table">
+            @if (mode === 'manual') {
+                <div class="recipient-table-head">
+                    <label class="select-all">
+                        <input
+                            type="checkbox"
+                            [checked]="selection.allSelected"
+                            [indeterminate]="!selection.allSelected && !selection.noneSelected"
+                            (change)="toggleAll()"
+                        />
+                        <span>Seleccionar todos</span>
+                        <span class="total-count">({{ selection.candidates.length }})</span>
+                    </label>
+                </div>
+            }
+
+            <ul class="recipient-list">
+                @for (candidate of selection.candidates; track candidate._id) {
+                    <li
+                        [class.unreachable]="!candidate.phone"
+                        [class.checked]="mode === 'manual' && selection.isSelected(candidate._id)"
+                        data-testid="picker-row"
+                    >
+                        <label>
+                            @if (mode === 'manual') {
+                                <input
+                                    type="checkbox"
+                                    [disabled]="isExcluded(candidate._id)"
+                                    [checked]="selection.isSelected(candidate._id)"
+                                    (change)="toggle(candidate._id)"
+                                />
+                            }
+                            <span class="recipient-avatar" aria-hidden="true">{{ initials(candidate.name) }}</span>
+                            <span class="recipient-name">{{ candidate.name }}</span>
+                            @if (isExcluded(candidate._id)) {
+                                <app-badge [colorBadge]="EColorBadge.INFO" textBadge="Ya está en la lista"></app-badge>
+                            } @else if (candidate.phone && !isReachable(candidate.phone)) {
+                                <app-badge [colorBadge]="EColorBadge.WARNING" textBadge="Teléfono inválido"></app-badge>
+                            } @else if (candidate.phone) {
+                                <span class="recipient-phone">
+                                    <i class="ph-whatsapp-logo" aria-hidden="true"></i>
+                                    {{ candidate.phone }}
+                                </span>
+                            } @else {
+                                <app-badge [colorBadge]="EColorBadge.WARNING" textBadge="Sin teléfono"></app-badge>
+                            }
+                        </label>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>
