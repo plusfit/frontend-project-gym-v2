@@ -1,15 +1,28 @@
-import { inject } from '@angular/core';
-import { CanActivateFn } from '@angular/router';
-import { AuthState } from '@features/auth/state/auth.state';
-import { Store } from '@ngxs/store';
+import { inject } from "@angular/core";
+import { CanActivateFn, Router } from "@angular/router";
+import { Logout } from "@features/auth/state/auth.actions";
+import { AuthState } from "@features/auth/state/auth.state";
+import { Store } from "@ngxs/store";
 
 /**
- * A guard that checks if the user is authenticated before allowing access to a route.
- * @returns A boolean indicating whether the user is authenticated or not.
+ * Guard for auth routes (/auth/*): redirects already-authenticated Admin users
+ * to the dashboard, and clears any stale non-Admin tokens so login stays accessible.
  */
 export const authGuard: CanActivateFn = () => {
   const store = inject(Store);
+  const router = inject(Router);
 
-  const isAuthenticated = store.selectSnapshot(AuthState.isAuthenticated);
-  return !isAuthenticated;
+  const isAdmin = store.selectSnapshot(AuthState.isAdmin);
+  if (isAdmin) {
+    router.navigate(["/"]);
+    return false;
+  }
+
+  const rawAccessToken = store.selectSnapshot(AuthState.accessToken);
+  const rawRefreshToken = store.selectSnapshot(AuthState.refreshToken);
+  if (rawAccessToken || rawRefreshToken) {
+    store.dispatch(new Logout());
+  }
+
+  return true;
 };

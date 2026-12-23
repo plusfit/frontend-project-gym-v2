@@ -3,6 +3,7 @@ import { inject } from "@angular/core";
 import { ErrorMessages, SnackBarHeaders } from "@core/enums/messages.enum";
 import { SnackBarService } from "@core/services/snackbar.service";
 import { getFriendlyErrorMessage } from "@core/utilities/helpers";
+import { isAdminAccessDeniedError } from "@core/utilities/jwt-role.helper";
 import { Observable, catchError, throwError } from "rxjs";
 
 export function errorInterceptor(
@@ -13,6 +14,10 @@ export function errorInterceptor(
 
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
+      if (isAdminAccessDeniedError(err)) {
+        return throwError(() => err);
+      }
+
       let message = "";
       if (err.error instanceof ProgressEvent) {
         // Client Side

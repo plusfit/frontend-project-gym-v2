@@ -1,6 +1,7 @@
 import { isPlatformBrowser } from "@angular/common";
 import { Inject, Injectable, PLATFORM_ID } from "@angular/core";
 import { JwtHelperService } from "@auth0/angular-jwt";
+import { decodeJwtPayload, getRoleFromToken, isAdminToken } from "@core/utilities/jwt-role.helper";
 
 /**
  * The UtilsService provides utility methods for common tasks.
@@ -29,7 +30,7 @@ export class UtilsService {
   }
 
   /**
-   * Clears the session storage if the current platform is a browser.
+   * Clears authentication storage if the current platform is a browser.
    */
   cleanStorage(): void {
     if (this.isBrowser) {
@@ -37,6 +38,11 @@ export class UtilsService {
       sessionStorage.removeItem("auth");
       sessionStorage.removeItem("token");
       sessionStorage.removeItem("userId");
+      localStorage.removeItem("auth");
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("token");
+      localStorage.removeItem("userId");
     }
   }
 
@@ -46,7 +52,29 @@ export class UtilsService {
    * @returns Whether the specified JWT token is expired.
    */
   isTokenExpired(token: string): boolean {
-    return this.jwtHelper.isTokenExpired(token);
+    if (!token) {
+      return true;
+    }
+
+    try {
+      return this.jwtHelper.isTokenExpired(token);
+    } catch {
+      return true;
+    }
+  }
+
+  /**
+   * Returns the role claim from the specified JWT token, or null if unavailable.
+   */
+  getRoleFromToken(token: string | null | undefined): string | null {
+    return getRoleFromToken(token);
+  }
+
+  /**
+   * Returns whether the specified JWT token belongs strictly to an Admin user.
+   */
+  isAdminToken(token: string | null | undefined): boolean {
+    return isAdminToken(token);
   }
 
   /**
@@ -55,7 +83,8 @@ export class UtilsService {
    * @returns The user ID from the specified JWT token.
    */
   getUserIdFromToken(token: string): string {
-    const decoded = token && this.jwtHelper.decodeToken(token);
-    return decoded.id;
+    const decoded = decodeJwtPayload(token);
+    const id = decoded?.["id"] ?? decoded?.["_id"];
+    return typeof id === "string" ? id : "";
   }
 }

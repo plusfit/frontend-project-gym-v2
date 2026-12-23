@@ -1,16 +1,17 @@
 import {
   HttpErrorResponse,
   HttpHandlerFn,
-  HttpRequest,
   HttpInterceptorFn,
-} from '@angular/common/http';
-import { inject } from '@angular/core';
-import { AuthState } from '@features/auth/state/auth.state';
-import { Store } from '@ngxs/store';
-import { catchError, throwError } from 'rxjs';
+  HttpRequest,
+} from "@angular/common/http";
+import { inject } from "@angular/core";
+import { isAdminToken } from "@core/utilities/jwt-role.helper";
+import { AuthState } from "@features/auth/state/auth.state";
+import { Store } from "@ngxs/store";
+import { catchError, throwError } from "rxjs";
 
 /**
- * Interceptor to handle Tokens using HttpInterceptorFn.
+ * Interceptor to attach the Authorization header strictly for valid Admin tokens.
  */
 export const tokenInterceptor: HttpInterceptorFn = (
   request: HttpRequest<unknown>,
@@ -19,15 +20,16 @@ export const tokenInterceptor: HttpInterceptorFn = (
   const store = inject(Store);
   const token = store.selectSnapshot(AuthState.accessToken);
 
-  if (token) {
-    request = request.clone({
-      setHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-  }
+  const outgoingRequest =
+    token && isAdminToken(token)
+      ? request.clone({
+          setHeaders: {
+            Authorization: `Bearer ${token}`,
+          },
+        })
+      : request;
 
-  return next(request).pipe(
+  return next(outgoingRequest).pipe(
     catchError((error: HttpErrorResponse) => {
       return throwError(() => error);
     }),

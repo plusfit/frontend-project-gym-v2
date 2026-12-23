@@ -4,7 +4,6 @@ import { authGuard } from "@core/guards/auth.guards";
 import { signInGuard } from "@core/guards/sign-in.guards";
 import { AuthLayoutComponent } from "@features/auth/components/auth-layout/auth-layout.component";
 import { LoginPageComponent } from "@features/auth/pages/login-page/login-page.component";
-import { RegisterPageComponent } from "@features/auth/pages/register-page/register-page.component";
 import { SchedulePageComponent } from "@features/schedule/pages/schedule-page/schedule-page.component";
 import { ExerciseComponent } from "@features/exercises/pages/exercise/exercise.component";
 import { AddEditRoutinePageComponent } from "@features/routines/pages/add-edit-page/add-edit-routine.page.component";
@@ -35,6 +34,7 @@ export const routes: Routes = [
     path: "",
     component: DashboardLayoutComponent,
     canActivate: [signInGuard],
+    canActivateChild: [signInGuard],
     children: [
       {
         path: "",
@@ -152,7 +152,8 @@ export const routes: Routes = [
       },
       {
         path: "register",
-        component: RegisterPageComponent,
+        redirectTo: "login",
+        pathMatch: "full",
       },
       {
         path: "forgot-password",

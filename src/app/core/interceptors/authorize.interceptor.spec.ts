@@ -1,0 +1,162 @@
+import { HttpClient, provideHttpClient, withInterceptors } from "@angular/common/http";
+import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
+import { Router } from "@angular/router";
+import { EClientRole } from "@core/enums/client-role.enum";
+import { SnackBarService } from "@core/services/snackbar.service";
+import { UtilsService } from "@core/services/utils.service";
+import {
+  ADMIN_ACCESS_DENIED_MESSAGE,
+  ADMIN_ACCESS_DENIED_TITLE,
+  isAdminAccessDeniedError,
+} from "@core/utilities/jwt-role.helper";
+import { AuthService } from "@features/auth/services/auth.service";
+import { AuthState } from "@features/auth/state/auth.state";
+import { NgxsModule, Store } from "@ngxs/store";
+import { authorizeInterceptor } from "./authorize.interceptor";
+import { errorInterceptor } from "./error.interceptor";
+import { tokenInterceptor } from "./token.interceptor";
+
+function createTestJwt(payload: Record<string, unknown>, expiresInSeconds = 3600): string {
+  const encode = (obj: Record<string, unknown>): string =>
+    btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
+  return `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ exp, ...payload })}.test-signature`;
+}
+
+describe("HTTP auth interceptors (token, error, authorize)", () => {
+  let http: HttpClient;
+  let httpMock: HttpTestingController;
+  let store: Store;
+  let routerSpy: jasmine.SpyObj<Router>;
+  let snackbarSpy: jasmine.SpyObj<SnackBarService>;
+  let authServiceSpy: jasmine.SpyObj<AuthService>;
+
+  const adminToken = createTestJwt({ _id: "1", role: EClientRole.ADMIN });
+  const expiredAdminToken = createTestJwt({ _id: "1", role: EClientRole.ADMIN }, -60);
+  const userToken = createTestJwt({ _id: "2", role: EClientRole.CLIENT });
+
+  beforeEach(() => {
+    routerSpy = jasmine.createSpyObj<Router>("Router", ["navigate"]);
+    snackbarSpy = jasmine.createSpyObj<SnackBarService>("SnackBarService", ["showError"]);
+    authServiceSpy = jasmine.createSpyObj<AuthService>("AuthService", [
+      "getNewToken",
+      "logoutFirebase",
+    ]);
+    authServiceSpy.logoutFirebase.and.returnValue(Promise.resolve());
+
+    TestBed.configureTestingModule({
+      imports: [NgxsModule.forRoot([AuthState])],
+      providers: [
+        provideHttpClient(
+          withInterceptors([tokenInterceptor, errorInterceptor, authorizeInterceptor]),
+        ),
+        provideHttpClientTesting(),
+        { provide: Router, useValue: routerSpy },
+        { provide: SnackBarService, useValue: snackbarSpy },
+        { provide: AuthService, useValue: authServiceSpy },
+        UtilsService,
+      ],
+    });
+
+    http = TestBed.inject(HttpClient);
+    httpMock = TestBed.inject(HttpTestingController);
+    store = TestBed.inject(Store);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it("attaches Authorization header for Admin token", () => {
+    store.reset({
+      auth: {
+        auth: { accessToken: adminToken, refreshToken: adminToken },
+        loading: false,
+        preferences: null,
+      },
+    });
+
+    http.get("/api/clients").subscribe();
+
+    const req = httpMock.expectOne("/api/clients");
+    expect(req.request.headers.get("Authorization")).toBe(`Bearer ${adminToken}`);
+    req.flush([]);
+  });
+
+  it("blocks outgoing protected requests when a User token is in state and clears session once", (done) => {
+    store.reset({
+      auth: {
+        auth: { accessToken: userToken, refreshToken: userToken },
+        loading: false,
+        preferences: null,
+      },
+    });
+
+    http.get("/api/clients").subscribe({
+      next: () => done.fail("Expected request with User token to be blocked"),
+      error: (err) => {
+        expect(isAdminAccessDeniedError(err)).toBeTrue();
+        expect(store.selectSnapshot(AuthState.accessToken)).toBeUndefined();
+        expect(routerSpy.navigate).toHaveBeenCalledWith(["/auth/login"]);
+        expect(snackbarSpy.showError).toHaveBeenCalledTimes(1);
+        expect(snackbarSpy.showError).toHaveBeenCalledWith(
+          ADMIN_ACCESS_DENIED_TITLE,
+          ADMIN_ACCESS_DENIED_MESSAGE,
+        );
+        done();
+      },
+    });
+
+    httpMock.expectNone("/api/clients");
+  });
+
+  it("handles 403 Forbidden with role denial without triggering GetNewToken (no loop)", (done) => {
+    store.reset({
+      auth: {
+        auth: { accessToken: expiredAdminToken, refreshToken: adminToken },
+        loading: false,
+        preferences: null,
+      },
+    });
+
+    http.get("/api/clients").subscribe({
+      next: () => done.fail("Expected 403 error"),
+      error: (err) => {
+        expect(err.status).toBe(403);
+        expect(authServiceSpy.getNewToken).not.toHaveBeenCalled();
+        expect(store.selectSnapshot(AuthState.accessToken)).toBeUndefined();
+        expect(routerSpy.navigate).toHaveBeenCalledWith(["/auth/login"]);
+        done();
+      },
+    });
+
+    const req = httpMock.expectOne("/api/clients");
+    req.flush(
+      { message: "El usuario no tiene el rol requerido" },
+      { status: 403, statusText: "Forbidden" },
+    );
+  });
+
+  it("does not trigger GetNewToken on 401 from /auth/refreshToken (no infinite loop)", (done) => {
+    store.reset({
+      auth: {
+        auth: { accessToken: expiredAdminToken, refreshToken: adminToken },
+        loading: false,
+        preferences: null,
+      },
+    });
+
+    http.post("/api/auth/refreshToken", { refreshToken: adminToken }).subscribe({
+      next: () => done.fail("Expected 401 error"),
+      error: (err) => {
+        expect(err.status).toBe(401);
+        expect(authServiceSpy.getNewToken).not.toHaveBeenCalled();
+        done();
+      },
+    });
+
+    const req = httpMock.expectOne("/api/auth/refreshToken");
+    req.flush({ message: "Unauthorized" }, { status: 401, statusText: "Unauthorized" });
+  });
+});
