@@ -1,4 +1,4 @@
-import { HttpClient, provideHttpClient, withInterceptors } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
@@ -15,6 +15,7 @@ import {
 import { AuthService } from "@features/auth/services/auth.service";
 import { AuthState } from "@features/auth/state/auth.state";
 import { NgxsModule, Store } from "@ngxs/store";
+import { throwError } from "rxjs";
 import { authorizeInterceptor } from "./authorize.interceptor";
 import { errorInterceptor } from "./error.interceptor";
 import { tokenInterceptor } from "./token.interceptor";
@@ -174,6 +175,85 @@ describe("HTTP auth interceptors (token, error, authorize)", () => {
       { message: "El usuario no tiene el rol requerido" },
       { status: 403, statusText: "Forbidden" },
     );
+  });
+
+  it("keeps session and does not redirect to login when refresh fails with 503 after 401", (done) => {
+    store.reset({
+      auth: {
+        auth: { accessToken: expiredAdminToken, refreshToken: adminToken },
+        loading: false,
+        preferences: null,
+      },
+    });
+    authServiceSpy.getNewToken.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 503, statusText: "Service Unavailable" })),
+    );
+
+    http.get("/api/clients").subscribe({
+      next: () => done.fail("Expected original 401 error to propagate"),
+      error: (err) => {
+        expect(err.status).toBe(401);
+        expect(authServiceSpy.getNewToken).toHaveBeenCalledTimes(1);
+        expect(store.selectSnapshot(AuthState.accessToken)).toBe(expiredAdminToken);
+        expect(store.selectSnapshot(AuthState.refreshToken)).toBe(adminToken);
+        expect(routerSpy.navigate).not.toHaveBeenCalled();
+        done();
+      },
+    });
+
+    const req = httpMock.expectOne("/api/clients");
+    req.flush({ message: "Token expired" }, { status: 401, statusText: "Unauthorized" });
+  });
+
+  it("clears session and redirects to login when refresh fails definitively with 401 after 401", (done) => {
+    store.reset({
+      auth: {
+        auth: { accessToken: expiredAdminToken, refreshToken: adminToken },
+        loading: false,
+        preferences: null,
+      },
+    });
+    authServiceSpy.getNewToken.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 401, statusText: "Unauthorized" })),
+    );
+
+    http.get("/api/clients").subscribe({
+      next: () => done.fail("Expected original 401 error to propagate"),
+      error: (err) => {
+        expect(err.status).toBe(401);
+        expect(authServiceSpy.getNewToken).toHaveBeenCalledTimes(1);
+        expect(store.selectSnapshot(AuthState.accessToken)).toBeUndefined();
+        expect(routerSpy.navigate).toHaveBeenCalledWith(["/auth/login"]);
+        done();
+      },
+    });
+
+    const req = httpMock.expectOne("/api/clients");
+    req.flush({ message: "Token expired" }, { status: 401, statusText: "Unauthorized" });
+  });
+
+  it("does not log out on network error (status 0) when access token is still valid", (done) => {
+    store.reset({
+      auth: {
+        auth: { accessToken: adminToken, refreshToken: adminToken },
+        loading: false,
+        preferences: null,
+      },
+    });
+
+    http.get("/api/clients").subscribe({
+      next: () => done.fail("Expected network error"),
+      error: (err) => {
+        expect(err.status).toBe(0);
+        expect(authServiceSpy.getNewToken).not.toHaveBeenCalled();
+        expect(store.selectSnapshot(AuthState.accessToken)).toBe(adminToken);
+        expect(routerSpy.navigate).not.toHaveBeenCalled();
+        done();
+      },
+    });
+
+    const req = httpMock.expectOne("/api/clients");
+    req.error(new ProgressEvent("error"));
   });
 
   it("does not trigger GetNewToken on 401 from /auth/refreshToken (no infinite loop)", (done) => {

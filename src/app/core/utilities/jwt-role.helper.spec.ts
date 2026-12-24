@@ -1,8 +1,12 @@
+import { HttpErrorResponse } from "@angular/common/http";
 import { EClientRole } from "@core/enums/client-role.enum";
+import { TimeoutError } from "rxjs";
 import {
   ADMIN_ACCESS_DENIED_MESSAGE,
   AdminAccessDeniedError,
+  RefreshTokenRejectedError,
   canAccessAdminPanel,
+  canManageAccountRole,
   decodeJwtPayload,
   getRoleFromToken,
   getRoleLabel,
@@ -12,6 +16,7 @@ import {
   isAdminRole,
   isAdminToken,
   isPanelToken,
+  isTemporaryRefreshError,
   isTrainerRole,
   isTrainerToken,
 } from "./jwt-role.helper";
@@ -107,5 +112,33 @@ describe("jwt-role.helper", () => {
     expect(err.message).toBe(ADMIN_ACCESS_DENIED_MESSAGE);
     expect(isAdminAccessDeniedError(err)).toBeTrue();
     expect(isAdminAccessDeniedError(new Error("other"))).toBeFalse();
+  });
+
+  it("distinguishes temporary refresh failures from definitive rejections", () => {
+    expect(isTemporaryRefreshError(new HttpErrorResponse({ status: 0 }))).toBeTrue();
+    expect(isTemporaryRefreshError(new HttpErrorResponse({ status: 408 }))).toBeTrue();
+    expect(isTemporaryRefreshError(new HttpErrorResponse({ status: 429 }))).toBeTrue();
+    expect(isTemporaryRefreshError(new HttpErrorResponse({ status: 500 }))).toBeTrue();
+    expect(isTemporaryRefreshError(new HttpErrorResponse({ status: 503 }))).toBeTrue();
+    expect(isTemporaryRefreshError(new TimeoutError())).toBeTrue();
+
+    expect(isTemporaryRefreshError(new HttpErrorResponse({ status: 400 }))).toBeFalse();
+    expect(isTemporaryRefreshError(new HttpErrorResponse({ status: 401 }))).toBeFalse();
+    expect(isTemporaryRefreshError(new HttpErrorResponse({ status: 403 }))).toBeFalse();
+    expect(isTemporaryRefreshError(new RefreshTokenRejectedError())).toBeFalse();
+    expect(isTemporaryRefreshError(new AdminAccessDeniedError())).toBeFalse();
+  });
+
+  it("enforces account management permissions by actor and target role", () => {
+    expect(canManageAccountRole(EClientRole.ADMIN, EClientRole.ADMIN)).toBeTrue();
+    expect(canManageAccountRole(EClientRole.ADMIN, EClientRole.TRAINER)).toBeTrue();
+    expect(canManageAccountRole(EClientRole.ADMIN, EClientRole.CLIENT)).toBeTrue();
+
+    expect(canManageAccountRole(EClientRole.TRAINER, EClientRole.CLIENT)).toBeTrue();
+    expect(canManageAccountRole(EClientRole.TRAINER, undefined)).toBeTrue();
+    expect(canManageAccountRole(EClientRole.TRAINER, EClientRole.TRAINER)).toBeFalse();
+    expect(canManageAccountRole(EClientRole.TRAINER, EClientRole.ADMIN)).toBeFalse();
+
+    expect(canManageAccountRole(EClientRole.CLIENT, EClientRole.CLIENT)).toBeFalse();
   });
 });

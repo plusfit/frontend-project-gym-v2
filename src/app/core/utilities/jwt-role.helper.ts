@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from "@angular/common/http";
 import { JwtHelperService } from "@auth0/angular-jwt";
 import { CLIENT_ROLE_LABELS, EClientRole } from "@core/enums/client-role.enum";
 
@@ -20,6 +21,15 @@ export class AdminAccessDeniedError extends Error {
   }
 }
 
+export class RefreshTokenRejectedError extends Error {
+  readonly isRefreshRejected = true;
+
+  constructor(message = "Token de actualización inválido") {
+    super(message);
+    this.name = "RefreshTokenRejectedError";
+  }
+}
+
 export function isAdminAccessDeniedError(error: unknown): error is AdminAccessDeniedError {
   return (
     error instanceof AdminAccessDeniedError ||
@@ -28,6 +38,42 @@ export function isAdminAccessDeniedError(error: unknown): error is AdminAccessDe
       "isAdminAccessDenied" in error &&
       (error as { isAdminAccessDenied?: unknown }).isAdminAccessDenied === true)
   );
+}
+
+export function isRefreshTokenRejectedError(error: unknown): error is RefreshTokenRejectedError {
+  return (
+    error instanceof RefreshTokenRejectedError ||
+    (typeof error === "object" &&
+      error !== null &&
+      "isRefreshRejected" in error &&
+      (error as { isRefreshRejected?: unknown }).isRefreshRejected === true)
+  );
+}
+
+/**
+ * Returns true when a refresh failure is transient (network drop/status 0,
+ * timeout, 408, 429, or 5xx) and the existing session should be kept for retry.
+ * Definitive rejections (400/401/403, backend `{ success: false }`, or invalid/non-panel role)
+ * return false.
+ */
+export function isTemporaryRefreshError(error: unknown): boolean {
+  if (isAdminAccessDeniedError(error) || isRefreshTokenRejectedError(error)) {
+    return false;
+  }
+
+  if (error instanceof HttpErrorResponse) {
+    const status = error.status;
+    if (status === 400 || status === 401 || status === 403) {
+      return false;
+    }
+    return status === 0 || status === 408 || status === 429 || (status >= 500 && status < 600);
+  }
+
+  if (error instanceof Error && error.name === "TimeoutError") {
+    return true;
+  }
+
+  return false;
 }
 
 export function decodeJwtPayload(
@@ -64,6 +110,20 @@ export function isTrainerRole(role: unknown): boolean {
 
 export function canAccessAdminPanel(role: unknown): boolean {
   return isAdminRole(role) || isTrainerRole(role);
+}
+
+/**
+ * Admins can manage any account; Trainers can only manage non-panel accounts (Clients/Users)
+ * and cannot edit, disable, or delete Admins or other Trainers.
+ */
+export function canManageAccountRole(actorRole: unknown, targetRole: unknown): boolean {
+  if (isAdminRole(actorRole)) {
+    return true;
+  }
+  if (isTrainerRole(actorRole)) {
+    return !canAccessAdminPanel(targetRole);
+  }
+  return false;
 }
 
 export function getRoleLabel(role: unknown): string {

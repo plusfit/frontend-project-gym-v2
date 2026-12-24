@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
 import { EClientRole } from "@core/enums/client-role.enum";
 import { SnackBarService } from "@core/services/snackbar.service";
@@ -8,7 +9,7 @@ import {
   isAdminAccessDeniedError,
 } from "@core/utilities/jwt-role.helper";
 import { NgxsModule, Store } from "@ngxs/store";
-import { of } from "rxjs";
+import { TimeoutError, of, throwError } from "rxjs";
 import { AuthService } from "../services/auth.service";
 import { GetNewToken, Login, Register, SetMockAuth } from "./auth.actions";
 import { AuthState } from "./auth.state";
@@ -279,6 +280,98 @@ describe("AuthState role enforcement (Admin, Trainer, User)", () => {
         done();
       },
     });
+  });
+
+  it("keeps session and tokens on temporary refresh failures (0, 408, 429, 5xx, TimeoutError)", (done) => {
+    const temporaryErrors: unknown[] = [
+      new HttpErrorResponse({ status: 0, statusText: "Unknown Error" }),
+      new HttpErrorResponse({ status: 408, statusText: "Request Timeout" }),
+      new HttpErrorResponse({ status: 429, statusText: "Too Many Requests" }),
+      new HttpErrorResponse({ status: 503, statusText: "Service Unavailable" }),
+      new TimeoutError(),
+    ];
+
+    let index = 0;
+    const runNext = () => {
+      if (index >= temporaryErrors.length) {
+        done();
+        return;
+      }
+
+      const currentError = temporaryErrors[index++];
+      utilsServiceSpy.cleanStorage.calls.reset();
+      authServiceSpy.logoutFirebase.calls.reset();
+      snackbarSpy.showError.calls.reset();
+
+      store.reset({
+        auth: {
+          auth: { accessToken: adminAccessToken, refreshToken: adminRefreshToken },
+          loading: false,
+          preferences: null,
+        },
+      });
+      authServiceSpy.getNewToken.and.returnValue(throwError(() => currentError));
+
+      store.dispatch(new GetNewToken({ refreshToken: adminRefreshToken })).subscribe({
+        next: () => done.fail("Expected temporary refresh failure to error"),
+        error: (err) => {
+          expect(err).toBe(currentError);
+          expect(store.selectSnapshot(AuthState.accessToken)).toBe(adminAccessToken);
+          expect(store.selectSnapshot(AuthState.refreshToken)).toBe(adminRefreshToken);
+          expect(utilsServiceSpy.cleanStorage).not.toHaveBeenCalled();
+          expect(authServiceSpy.logoutFirebase).not.toHaveBeenCalled();
+          expect(snackbarSpy.showError).not.toHaveBeenCalled();
+          runNext();
+        },
+      });
+    };
+
+    runNext();
+  });
+
+  it("ends session on definitive HTTP refresh rejections (400, 401, 403)", (done) => {
+    const definitiveStatuses = [400, 401, 403];
+
+    let index = 0;
+    const runNext = () => {
+      if (index >= definitiveStatuses.length) {
+        done();
+        return;
+      }
+
+      const status = definitiveStatuses[index++];
+      utilsServiceSpy.cleanStorage.calls.reset();
+      authServiceSpy.logoutFirebase.calls.reset();
+      snackbarSpy.showError.calls.reset();
+
+      store.reset({
+        auth: {
+          auth: { accessToken: adminAccessToken, refreshToken: adminRefreshToken },
+          loading: false,
+          preferences: null,
+        },
+      });
+      authServiceSpy.getNewToken.and.returnValue(
+        throwError(() => new HttpErrorResponse({ status, statusText: "Rejected" })),
+      );
+
+      store.dispatch(new GetNewToken({ refreshToken: adminRefreshToken })).subscribe({
+        next: () => done.fail(`Expected HTTP ${status} refresh rejection to error`),
+        error: () => {
+          expect(store.selectSnapshot(AuthState.accessToken)).toBeUndefined();
+          expect(store.selectSnapshot(AuthState.refreshToken)).toBeUndefined();
+          expect(utilsServiceSpy.cleanStorage).toHaveBeenCalled();
+          expect(authServiceSpy.logoutFirebase).toHaveBeenCalled();
+          expect(snackbarSpy.showError).toHaveBeenCalledWith(
+            "Sesión Expirada",
+            "Por favor inicie sesión nuevamente",
+          );
+          runNext();
+        },
+      });
+    };
+
+    runNext();
   });
 
   it("clears session when GetNewToken returns backend error payload { success: false }", (done) => {

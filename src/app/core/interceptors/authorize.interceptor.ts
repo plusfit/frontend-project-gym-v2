@@ -15,6 +15,7 @@ import {
   AdminAccessDeniedError,
   decodeJwtPayload,
   isPanelToken,
+  isTemporaryRefreshError,
   isTrainerToken,
 } from "@core/utilities/jwt-role.helper";
 import { GetNewToken, Logout } from "@features/auth/state/auth.actions";
@@ -99,11 +100,13 @@ const handleUnauthorizedError = (
           }),
         )
         .subscribe({
-          error: () => {
-            zone.run(() => router.navigate(["/auth/login"]));
+          error: (refreshErr: unknown) => {
+            if (!isTemporaryRefreshError(refreshErr)) {
+              zone.run(() => router.navigate(["/auth/login"]));
+            }
           },
         });
-    } else {
+    } else if (err.status === 401) {
       forceLogoutAndRedirect(store, zone, router);
     }
   }

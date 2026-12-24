@@ -8,12 +8,14 @@ import {
   ADMIN_ACCESS_DENIED_MESSAGE,
   ADMIN_ACCESS_DENIED_TITLE,
   AdminAccessDeniedError,
+  RefreshTokenRejectedError,
   decodeJwtPayload,
   getRoleFromToken,
   hasValidPanelAuthResponse,
   isAdminAccessDeniedError,
   isAdminToken,
   isPanelToken,
+  isTemporaryRefreshError,
   isTrainerToken,
 } from "@core/utilities/jwt-role.helper";
 import { Action, NgxsOnInit, Selector, State, StateContext } from "@ngxs/store";
@@ -222,7 +224,7 @@ export class AuthState implements NgxsOnInit {
     if (!rawRefreshToken) {
       this.clearAuthSession(ctx);
       this.snackbar.showError("Sesión Expirada", "Por favor inicie sesión nuevamente");
-      return throwError(() => new Error("Refresh token faltante"));
+      return throwError(() => new RefreshTokenRejectedError("Refresh token faltante"));
     }
 
     const decodedRefreshToken = decodeJwtPayload(rawRefreshToken);
@@ -240,7 +242,9 @@ export class AuthState implements NgxsOnInit {
         const responseRole = data?.role ?? data?.user?.role;
 
         if (data?.success === false || !accessToken) {
-          return throwError(() => new Error(data?.error || "Token de actualización inválido"));
+          return throwError(
+            () => new RefreshTokenRejectedError(data?.error || "Token de actualización inválido"),
+          );
         }
 
         if (!hasValidPanelAuthResponse(accessToken, responseRole)) {
@@ -257,6 +261,10 @@ export class AuthState implements NgxsOnInit {
         return of({ accessToken, refreshToken });
       }),
       catchError((err: unknown) => {
+        if (isTemporaryRefreshError(err)) {
+          return throwError(() => err);
+        }
+
         this.clearAuthSession(ctx);
 
         if (isAdminAccessDeniedError(err)) {
