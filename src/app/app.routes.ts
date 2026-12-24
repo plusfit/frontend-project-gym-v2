@@ -1,5 +1,6 @@
 import { Routes } from "@angular/router";
 import { DashboardLayoutComponent } from "@core/components/dashboard-layout/dashboard-layout.component";
+import { adminOnlyGuard } from "@core/guards/admin-only.guard";
 import { authGuard } from "@core/guards/auth.guards";
 import { signInGuard } from "@core/guards/sign-in.guards";
 import { AuthLayoutComponent } from "@features/auth/components/auth-layout/auth-layout.component";
@@ -67,6 +68,7 @@ export const routes: Routes = [
       {
         path: "configuracion",
         component: SettingsPagesComponent,
+        canActivate: [adminOnlyGuard],
       },
       {
         path: "rutinas",
@@ -111,6 +113,7 @@ export const routes: Routes = [
       {
         path: "pagos",
         component: PaymentsPageComponent,
+        canActivate: [adminOnlyGuard],
       },
       {
         path: "notificaciones",

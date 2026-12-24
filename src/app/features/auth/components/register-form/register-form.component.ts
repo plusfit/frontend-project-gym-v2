@@ -77,7 +77,7 @@ export class RegisterFormComponent implements OnInit, OnDestroy {
         .pipe(takeUntil(this.destroy))
         .subscribe({
           next: () => {
-            if (this.store.selectSnapshot(AuthState.isAdmin)) {
+            if (this.store.selectSnapshot(AuthState.canAccessPanel)) {
               this.router.navigate(['/']);
               this.snackbar.showSuccess('Éxito!', 'Bienvenido');
             }

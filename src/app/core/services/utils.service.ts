@@ -1,7 +1,13 @@
 import { isPlatformBrowser } from "@angular/common";
 import { Inject, Injectable, PLATFORM_ID } from "@angular/core";
 import { JwtHelperService } from "@auth0/angular-jwt";
-import { decodeJwtPayload, getRoleFromToken, isAdminToken } from "@core/utilities/jwt-role.helper";
+import {
+  decodeJwtPayload,
+  getRoleFromToken,
+  isAdminToken,
+  isPanelToken,
+  isTrainerToken,
+} from "@core/utilities/jwt-role.helper";
 
 /**
  * The UtilsService provides utility methods for common tasks.
@@ -75,6 +81,20 @@ export class UtilsService {
    */
   isAdminToken(token: string | null | undefined): boolean {
     return isAdminToken(token);
+  }
+
+  /**
+   * Returns whether the specified JWT token belongs strictly to a Trainer user.
+   */
+  isTrainerToken(token: string | null | undefined): boolean {
+    return isTrainerToken(token);
+  }
+
+  /**
+   * Returns whether the specified JWT token belongs to a panel role (Admin or Trainer).
+   */
+  isPanelToken(token: string | null | undefined): boolean {
+    return isPanelToken(token);
   }
 
   /**

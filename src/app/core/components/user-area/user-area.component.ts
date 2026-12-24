@@ -1,22 +1,28 @@
-import { NgClass } from '@angular/common';
-import { Component, input, InputSignal, OnDestroy } from '@angular/core';
-import { Router } from '@angular/router';
-import { Logout } from '@features/auth/state/auth.actions';
-import { Actions, Store } from '@ngxs/store';
-import { Subject } from 'rxjs';
+import { AsyncPipe, NgClass } from "@angular/common";
+import { Component, InputSignal, OnDestroy, input } from "@angular/core";
+import { Router } from "@angular/router";
+import { getRoleLabel } from "@core/utilities/jwt-role.helper";
+import { Logout } from "@features/auth/state/auth.actions";
+import { AuthState } from "@features/auth/state/auth.state";
+import { Actions, Store } from "@ngxs/store";
+import { Observable, Subject, map } from "rxjs";
 
 /**
  * A component that displays the user area and allows the user to log out.
  */
 @Component({
-  selector: 'app-user-area',
-  imports: [NgClass],
-  templateUrl: './user-area.component.html',
-  styleUrls: ['./user-area.component.css'],
+  selector: "app-user-area",
+  imports: [NgClass, AsyncPipe],
+  templateUrl: "./user-area.component.html",
+  styleUrls: ["./user-area.component.css"],
   standalone: true,
 })
 export class UserAreaComponent implements OnDestroy {
   isMenuOpen: InputSignal<boolean> = input<boolean>(false);
+
+  roleLabel$: Observable<string> = this.store
+    .select(AuthState.userRole)
+    .pipe(map((role) => getRoleLabel(role)));
 
   private destroy = new Subject<void>();
   /**
@@ -44,7 +50,7 @@ export class UserAreaComponent implements OnDestroy {
     //   .pipe(ofActionSuccessful(Logout), takeUntil(this.destroy))
     //   .subscribe(() => {
     //   });
-    this.router.navigate(['auth/login']); //no hace falta el subscribe, ya que no es un observable lo que devuelve
+    this.router.navigate(["auth/login"]); //no hace falta el subscribe, ya que no es un observable lo que devuelve
   }
 
   ngOnDestroy(): void {

@@ -78,7 +78,7 @@ export class LoginFormComponent implements OnInit, OnDestroy {
             .pipe(takeUntil(this.destroy))
             .subscribe({
               next: () => {
-                if (this.store.selectSnapshot(AuthState.isAdmin)) {
+                if (this.store.selectSnapshot(AuthState.canAccessPanel)) {
                   this.router.navigate(["/"]);
                   //TODO
                   //this.store.dispatch(GetUserPreferences);

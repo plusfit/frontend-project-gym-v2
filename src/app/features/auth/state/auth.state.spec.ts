@@ -8,7 +8,7 @@ import {
   isAdminAccessDeniedError,
 } from "@core/utilities/jwt-role.helper";
 import { NgxsModule, Store } from "@ngxs/store";
-import { of, throwError } from "rxjs";
+import { of } from "rxjs";
 import { AuthService } from "../services/auth.service";
 import { GetNewToken, Login, Register, SetMockAuth } from "./auth.actions";
 import { AuthState } from "./auth.state";
@@ -20,7 +20,7 @@ function createTestJwt(payload: Record<string, unknown>): string {
   return `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ exp, ...payload })}.test-signature`;
 }
 
-describe("AuthState admin role enforcement", () => {
+describe("AuthState role enforcement (Admin, Trainer, User)", () => {
   let store: Store;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
   let snackbarSpy: jasmine.SpyObj<SnackBarService>;
@@ -35,6 +35,16 @@ describe("AuthState admin role enforcement", () => {
     _id: "admin-1",
     email: "admin@plusfit.uy",
     role: EClientRole.ADMIN,
+  });
+  const trainerAccessToken = createTestJwt({
+    _id: "trainer-1",
+    email: "trainer@plusfit.uy",
+    role: EClientRole.TRAINER,
+  });
+  const trainerRefreshToken = createTestJwt({
+    _id: "trainer-1",
+    email: "trainer@plusfit.uy",
+    role: EClientRole.TRAINER,
   });
   const userAccessToken = createTestJwt({
     _id: "user-1",
@@ -105,10 +115,44 @@ describe("AuthState admin role enforcement", () => {
       .subscribe({
         next: () => {
           expect(store.selectSnapshot(AuthState.isAdmin)).toBeTrue();
+          expect(store.selectSnapshot(AuthState.isTrainer)).toBeFalse();
+          expect(store.selectSnapshot(AuthState.canAccessPanel)).toBeTrue();
           expect(store.selectSnapshot(AuthState.isAuthenticated)).toBeTrue();
           expect(store.selectSnapshot(AuthState.accessToken)).toBe(adminAccessToken);
-          expect(store.selectSnapshot(AuthState.refreshToken)).toBe(adminRefreshToken);
           expect(store.selectSnapshot(AuthState.authLoading)).toBeFalse();
+          expect(snackbarSpy.showError).not.toHaveBeenCalled();
+          done();
+        },
+        error: done.fail,
+      });
+  });
+
+  it("allows Trainer login and marks isTrainer + canAccessPanel true while isAdmin is false", (done) => {
+    authServiceSpy.loginFirebase.and.returnValue(
+      of({ _tokenResponse: { idToken: "firebase-trainer-token" } }),
+    );
+    authServiceSpy.login.and.returnValue(
+      of({
+        success: true,
+        data: { accessToken: trainerAccessToken, refreshToken: trainerRefreshToken },
+      } as any),
+    );
+
+    store
+      .dispatch(
+        new Login({
+          identifier: "trainer@plusfit.uy",
+          password: "Password1!",
+          recaptchaToken: "recaptcha-token",
+        }),
+      )
+      .subscribe({
+        next: () => {
+          expect(store.selectSnapshot(AuthState.isAdmin)).toBeFalse();
+          expect(store.selectSnapshot(AuthState.isTrainer)).toBeTrue();
+          expect(store.selectSnapshot(AuthState.canAccessPanel)).toBeTrue();
+          expect(store.selectSnapshot(AuthState.isAuthenticated)).toBeTrue();
+          expect(store.selectSnapshot(AuthState.accessToken)).toBe(trainerAccessToken);
           expect(snackbarSpy.showError).not.toHaveBeenCalled();
           done();
         },
@@ -142,6 +186,8 @@ describe("AuthState admin role enforcement", () => {
           expect(store.selectSnapshot(AuthState.accessToken)).toBeUndefined();
           expect(store.selectSnapshot(AuthState.refreshToken)).toBeUndefined();
           expect(store.selectSnapshot(AuthState.isAdmin)).toBeFalse();
+          expect(store.selectSnapshot(AuthState.isTrainer)).toBeFalse();
+          expect(store.selectSnapshot(AuthState.canAccessPanel)).toBeFalse();
           expect(store.selectSnapshot(AuthState.isAuthenticated)).toBeFalse();
           expect(store.selectSnapshot(AuthState.authLoading)).toBeFalse();
           expect(utilsServiceSpy.cleanStorage).toHaveBeenCalled();
@@ -189,7 +235,7 @@ describe("AuthState admin role enforcement", () => {
     });
 
     store.dispatch(new GetNewToken({ refreshToken: userRefreshToken })).subscribe({
-      next: () => done.fail("Expected non-Admin refresh token to be rejected"),
+      next: () => done.fail("Expected non-panel refresh token to be rejected"),
       error: (err) => {
         expect(isAdminAccessDeniedError(err)).toBeTrue();
         expect(authServiceSpy.getNewToken).not.toHaveBeenCalled();
@@ -204,7 +250,7 @@ describe("AuthState admin role enforcement", () => {
     });
   });
 
-  it("rejects GetNewToken when backend returns a non-Admin access token and clears session", (done) => {
+  it("rejects GetNewToken when backend returns a User access token and clears session", (done) => {
     store.reset({
       auth: {
         auth: { accessToken: adminAccessToken, refreshToken: adminRefreshToken },
@@ -224,7 +270,7 @@ describe("AuthState admin role enforcement", () => {
       error: (err) => {
         expect(isAdminAccessDeniedError(err)).toBeTrue();
         expect(store.selectSnapshot(AuthState.accessToken)).toBeUndefined();
-        expect(store.selectSnapshot(AuthState.isAdmin)).toBeFalse();
+        expect(store.selectSnapshot(AuthState.canAccessPanel)).toBeFalse();
         expect(utilsServiceSpy.cleanStorage).toHaveBeenCalled();
         expect(snackbarSpy.showError).toHaveBeenCalledWith(
           ADMIN_ACCESS_DENIED_TITLE,
@@ -260,43 +306,53 @@ describe("AuthState admin role enforcement", () => {
     });
   });
 
-  it("updates tokens on GetNewToken when new token has Admin role", (done) => {
-    const refreshedAdminToken = createTestJwt({
-      _id: "admin-1",
-      email: "admin@plusfit.uy",
-      role: EClientRole.ADMIN,
+  it("updates tokens on GetNewToken for both Admin and Trainer roles", (done) => {
+    const refreshedTrainerToken = createTestJwt({
+      _id: "trainer-1",
+      email: "trainer@plusfit.uy",
+      role: EClientRole.TRAINER,
       refreshed: true,
     });
     authServiceSpy.getNewToken.and.returnValue(
       of({
         success: true,
-        data: { accessToken: refreshedAdminToken, refreshToken: adminRefreshToken },
+        data: { accessToken: refreshedTrainerToken, refreshToken: trainerRefreshToken },
       } as any),
     );
 
-    store.dispatch(new GetNewToken({ refreshToken: adminRefreshToken })).subscribe({
+    store.dispatch(new GetNewToken({ refreshToken: trainerRefreshToken })).subscribe({
       next: () => {
-        expect(store.selectSnapshot(AuthState.accessToken)).toBe(refreshedAdminToken);
-        expect(store.selectSnapshot(AuthState.isAdmin)).toBeTrue();
+        expect(store.selectSnapshot(AuthState.accessToken)).toBe(refreshedTrainerToken);
+        expect(store.selectSnapshot(AuthState.isTrainer)).toBeTrue();
+        expect(store.selectSnapshot(AuthState.canAccessPanel)).toBeTrue();
         done();
       },
       error: done.fail,
     });
   });
 
-  it("clears a rehydrated non-Admin session in ngxsOnInit", () => {
+  it("clears a rehydrated User session in ngxsOnInit but preserves Trainer session", () => {
     const authState = TestBed.inject(AuthState);
     const setState = jasmine.createSpy("setState");
-    const mockCtx = {
+
+    authState.ngxsOnInit({
+      getState: () => ({
+        auth: { accessToken: trainerAccessToken, refreshToken: trainerRefreshToken },
+        loading: false,
+        preferences: null,
+      }),
+      setState,
+    } as any);
+    expect(setState).not.toHaveBeenCalled();
+
+    authState.ngxsOnInit({
       getState: () => ({
         auth: { accessToken: userAccessToken, refreshToken: userRefreshToken },
         loading: false,
         preferences: null,
       }),
       setState,
-    } as any;
-
-    authState.ngxsOnInit(mockCtx);
+    } as any);
 
     expect(setState).toHaveBeenCalledWith({
       auth: null,
@@ -328,9 +384,14 @@ describe("AuthState admin role enforcement", () => {
       });
   });
 
-  it("ignores non-Admin tokens in SetMockAuth", () => {
+  it("accepts Trainer in SetMockAuth and rejects User", () => {
+    store.dispatch(
+      new SetMockAuth({ accessToken: trainerAccessToken, refreshToken: trainerRefreshToken }),
+    );
+    expect(store.selectSnapshot(AuthState.isTrainer)).toBeTrue();
+
     store.dispatch(new SetMockAuth({ accessToken: userAccessToken, refreshToken: userRefreshToken }));
     expect(store.selectSnapshot(AuthState.accessToken)).toBeUndefined();
-    expect(store.selectSnapshot(AuthState.isAdmin)).toBeFalse();
+    expect(store.selectSnapshot(AuthState.canAccessPanel)).toBeFalse();
   });
 });

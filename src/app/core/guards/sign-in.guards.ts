@@ -11,8 +11,8 @@ import { AuthState } from "@features/auth/state/auth.state";
 import { Store } from "@ngxs/store";
 
 /**
- * Guard that verifies the user is authenticated AND has strictly the Admin role
- * before allowing access to protected admin dashboard routes.
+ * Guard that verifies the user is authenticated AND has a valid panel role
+ * (Admin or Trainer) before allowing access to protected dashboard routes.
  */
 export const signInGuard: CanActivateFn = () => {
   const router = inject(Router);
@@ -20,16 +20,16 @@ export const signInGuard: CanActivateFn = () => {
   const utils = inject(UtilsService);
   const snackBar = inject(SnackBarService);
 
-  const isAdmin = store.selectSnapshot(AuthState.isAdmin);
-  if (isAdmin) {
+  const canAccessPanel = store.selectSnapshot(AuthState.canAccessPanel);
+  if (canAccessPanel) {
     return true;
   }
 
   const rawAccessToken = store.selectSnapshot(AuthState.accessToken);
   const rawRefreshToken = store.selectSnapshot(AuthState.refreshToken);
-  const hasNonAdminSession = Boolean(rawAccessToken || rawRefreshToken);
+  const hasInvalidSession = Boolean(rawAccessToken || rawRefreshToken);
 
-  if (hasNonAdminSession) {
+  if (hasInvalidSession) {
     store.dispatch(new Logout());
     if (utils.isBrowser) {
       snackBar.showError(ADMIN_ACCESS_DENIED_TITLE, ADMIN_ACCESS_DENIED_MESSAGE);

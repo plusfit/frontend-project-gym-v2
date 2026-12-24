@@ -14,7 +14,8 @@ import {
   ADMIN_ACCESS_DENIED_TITLE,
   AdminAccessDeniedError,
   decodeJwtPayload,
-  isAdminToken,
+  isPanelToken,
+  isTrainerToken,
 } from "@core/utilities/jwt-role.helper";
 import { GetNewToken, Logout } from "@features/auth/state/auth.actions";
 import { AuthState } from "@features/auth/state/auth.state";
@@ -60,8 +61,20 @@ const handleUnauthorizedError = (
 
   if (err.status === 403) {
     // Never attempt token refresh on 403 Forbidden (prevents infinite loops).
-    // Clear session if the token is not Admin or the backend explicitly denied role access.
-    if (!isAdminToken(currentAccessToken) || isRoleForbiddenResponse(err)) {
+    if (!isPanelToken(currentAccessToken)) {
+      forceLogoutAndRedirect(store, zone, router);
+      return;
+    }
+
+    // Valid Trainer hitting an Admin-only endpoint: redirect cleanly without destroying session.
+    if (isTrainerToken(currentAccessToken)) {
+      if (isRoleForbiddenResponse(err)) {
+        zone.run(() => router.navigate(["/"]));
+      }
+      return;
+    }
+
+    if (isRoleForbiddenResponse(err)) {
       forceLogoutAndRedirect(store, zone, router);
     }
     return;
@@ -69,13 +82,13 @@ const handleUnauthorizedError = (
 
   if (err.status === 401 || err.status === 0) {
     const decodedRefresh = decodeJwtPayload(currentRefreshToken);
-    const hasAdminRefreshToken = Boolean(
-      currentRefreshToken && (!decodedRefresh || isAdminToken(currentRefreshToken)),
+    const hasPanelRefreshToken = Boolean(
+      currentRefreshToken && (!decodedRefresh || isPanelToken(currentRefreshToken)),
     );
 
     if (
-      isAdminToken(currentAccessToken) &&
-      hasAdminRefreshToken &&
+      isPanelToken(currentAccessToken) &&
+      hasPanelRefreshToken &&
       isAccessTokenExpired &&
       !isRefreshTokenExpired
     ) {
@@ -117,7 +130,7 @@ export const authorizeInterceptor: HttpInterceptorFn = (
     return next(request);
   }
 
-  if (!isAdminToken(accessToken)) {
+  if (!isPanelToken(accessToken)) {
     forceLogoutAndRedirect(store, zone, router);
     if (utilsService.isBrowser) {
       snackBar.showError(ADMIN_ACCESS_DENIED_TITLE, ADMIN_ACCESS_DENIED_MESSAGE);

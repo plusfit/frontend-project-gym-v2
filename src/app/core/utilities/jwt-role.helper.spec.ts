@@ -2,12 +2,18 @@ import { EClientRole } from "@core/enums/client-role.enum";
 import {
   ADMIN_ACCESS_DENIED_MESSAGE,
   AdminAccessDeniedError,
+  canAccessAdminPanel,
   decodeJwtPayload,
   getRoleFromToken,
+  getRoleLabel,
   hasValidAdminAuthResponse,
+  hasValidPanelAuthResponse,
   isAdminAccessDeniedError,
   isAdminRole,
   isAdminToken,
+  isPanelToken,
+  isTrainerRole,
+  isTrainerToken,
 } from "./jwt-role.helper";
 
 function createTestJwt(payload: Record<string, unknown>): string {
@@ -17,26 +23,56 @@ function createTestJwt(payload: Record<string, unknown>): string {
 }
 
 describe("jwt-role.helper", () => {
-  it("recognizes exact Admin role in JWT payload", () => {
+  it("recognizes exact Admin and Trainer roles and panel access", () => {
     const adminToken = createTestJwt({ _id: "1", email: "admin@gym.com", role: EClientRole.ADMIN });
+    const trainerToken = createTestJwt({
+      _id: "2",
+      email: "trainer@gym.com",
+      role: EClientRole.TRAINER,
+    });
 
     expect(getRoleFromToken(adminToken)).toBe("Admin");
     expect(isAdminToken(adminToken)).toBeTrue();
+    expect(isTrainerToken(adminToken)).toBeFalse();
+    expect(isPanelToken(adminToken)).toBeTrue();
     expect(hasValidAdminAuthResponse(adminToken)).toBeTrue();
+    expect(hasValidPanelAuthResponse(adminToken)).toBeTrue();
+
+    expect(getRoleFromToken(trainerToken)).toBe("Trainer");
+    expect(isAdminToken(trainerToken)).toBeFalse();
+    expect(isTrainerToken(trainerToken)).toBeTrue();
+    expect(isPanelToken(trainerToken)).toBeTrue();
+    expect(hasValidAdminAuthResponse(trainerToken)).toBeFalse();
+    expect(hasValidPanelAuthResponse(trainerToken)).toBeTrue();
+  });
+
+  it("maps canonical role values to Spanish UI labels", () => {
+    expect(getRoleLabel(EClientRole.ADMIN)).toBe("Administrador");
+    expect(getRoleLabel(EClientRole.TRAINER)).toBe("Entrenador");
+    expect(getRoleLabel(EClientRole.CLIENT)).toBe("Cliente");
+    expect(getRoleLabel(null)).toBe("");
   });
 
   it("rejects User role, case mismatches, unknown roles, and missing roles", () => {
     const userToken = createTestJwt({ _id: "2", email: "user@gym.com", role: EClientRole.CLIENT });
     const lowercaseAdminToken = createTestJwt({ _id: "3", role: "admin" });
-    const unknownRoleToken = createTestJwt({ _id: "4", role: "Client" });
-    const missingRoleToken = createTestJwt({ _id: "5", email: "norole@gym.com" });
-    const emptyRoleToken = createTestJwt({ _id: "6", role: "" });
+    const lowercaseTrainerToken = createTestJwt({ _id: "4", role: "trainer" });
+    const unknownRoleToken = createTestJwt({ _id: "5", role: "Client" });
+    const missingRoleToken = createTestJwt({ _id: "6", email: "norole@gym.com" });
+    const emptyRoleToken = createTestJwt({ _id: "7", role: "" });
 
-    expect(isAdminToken(userToken)).toBeFalse();
-    expect(isAdminToken(lowercaseAdminToken)).toBeFalse();
-    expect(isAdminToken(unknownRoleToken)).toBeFalse();
-    expect(isAdminToken(missingRoleToken)).toBeFalse();
-    expect(isAdminToken(emptyRoleToken)).toBeFalse();
+    for (const token of [
+      userToken,
+      lowercaseAdminToken,
+      lowercaseTrainerToken,
+      unknownRoleToken,
+      missingRoleToken,
+      emptyRoleToken,
+    ]) {
+      expect(isAdminToken(token)).toBeFalse();
+      expect(isTrainerToken(token)).toBeFalse();
+      expect(isPanelToken(token)).toBeFalse();
+    }
   });
 
   it("handles null, undefined, empty, and malformed tokens safely without throwing", () => {
@@ -46,18 +82,24 @@ describe("jwt-role.helper", () => {
     expect(decodeJwtPayload("not-a-jwt")).toBeNull();
     expect(decodeJwtPayload("a.invalid-base64!.c")).toBeNull();
 
-    expect(isAdminToken(null)).toBeFalse();
-    expect(isAdminToken(undefined)).toBeFalse();
-    expect(isAdminToken("not-a-jwt")).toBeFalse();
+    expect(isPanelToken(null)).toBeFalse();
+    expect(isPanelToken(undefined)).toBeFalse();
+    expect(isPanelToken("not-a-jwt")).toBeFalse();
   });
 
-  it("rejects auth response if explicit response role contradicts an Admin JWT", () => {
-    const adminToken = createTestJwt({ role: EClientRole.ADMIN });
+  it("validates role helpers and rejects contradictory response roles", () => {
+    const trainerToken = createTestJwt({ role: EClientRole.TRAINER });
 
-    expect(hasValidAdminAuthResponse(adminToken, EClientRole.ADMIN)).toBeTrue();
-    expect(hasValidAdminAuthResponse(adminToken, EClientRole.CLIENT)).toBeFalse();
     expect(isAdminRole("Admin")).toBeTrue();
-    expect(isAdminRole("User")).toBeFalse();
+    expect(isAdminRole("Trainer")).toBeFalse();
+    expect(isTrainerRole("Trainer")).toBeTrue();
+    expect(isTrainerRole("Admin")).toBeFalse();
+    expect(canAccessAdminPanel("Admin")).toBeTrue();
+    expect(canAccessAdminPanel("Trainer")).toBeTrue();
+    expect(canAccessAdminPanel("User")).toBeFalse();
+
+    expect(hasValidPanelAuthResponse(trainerToken, EClientRole.TRAINER)).toBeTrue();
+    expect(hasValidPanelAuthResponse(trainerToken, EClientRole.CLIENT)).toBeFalse();
   });
 
   it("identifies AdminAccessDeniedError instances", () => {

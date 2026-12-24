@@ -33,7 +33,12 @@ describe("LoginFormComponent", () => {
   let utilsServiceSpy: jasmine.SpyObj<UtilsService>;
 
   const adminToken = createTestJwt({ _id: "1", email: "admin@gym.com", role: EClientRole.ADMIN });
-  const userToken = createTestJwt({ _id: "2", email: "user@gym.com", role: EClientRole.CLIENT });
+  const trainerToken = createTestJwt({
+    _id: "2",
+    email: "trainer@gym.com",
+    role: EClientRole.TRAINER,
+  });
+  const userToken = createTestJwt({ _id: "3", email: "user@gym.com", role: EClientRole.CLIENT });
 
   beforeEach(async () => {
     routerSpy = jasmine.createSpyObj<Router>("Router", ["navigate"]);
@@ -95,7 +100,32 @@ describe("LoginFormComponent", () => {
     component.login();
 
     expect(store.selectSnapshot(AuthState.isAdmin)).toBeTrue();
+    expect(store.selectSnapshot(AuthState.canAccessPanel)).toBeTrue();
     expect(store.selectSnapshot(AuthState.accessToken)).toBe(adminToken);
+    expect(routerSpy.navigate).toHaveBeenCalledWith(["/"]);
+    expect(snackbarSpy.showSuccess).toHaveBeenCalledWith("Éxito!", "Bienvenido");
+    expect(snackbarSpy.showError).not.toHaveBeenCalled();
+  });
+
+  it("logs in a Trainer user and navigates to the dashboard", () => {
+    authServiceSpy.login.and.returnValue(
+      of({
+        success: true,
+        data: { accessToken: trainerToken, refreshToken: trainerToken },
+      } as any),
+    );
+
+    component.loginForm.setValue({
+      identifier: "trainer@gym.com",
+      password: "Password1!",
+    });
+
+    component.login();
+
+    expect(store.selectSnapshot(AuthState.isAdmin)).toBeFalse();
+    expect(store.selectSnapshot(AuthState.isTrainer)).toBeTrue();
+    expect(store.selectSnapshot(AuthState.canAccessPanel)).toBeTrue();
+    expect(store.selectSnapshot(AuthState.accessToken)).toBe(trainerToken);
     expect(routerSpy.navigate).toHaveBeenCalledWith(["/"]);
     expect(snackbarSpy.showSuccess).toHaveBeenCalledWith("Éxito!", "Bienvenido");
     expect(snackbarSpy.showError).not.toHaveBeenCalled();
@@ -117,6 +147,7 @@ describe("LoginFormComponent", () => {
     component.login();
 
     expect(store.selectSnapshot(AuthState.isAdmin)).toBeFalse();
+    expect(store.selectSnapshot(AuthState.isTrainer)).toBeFalse();
     expect(store.selectSnapshot(AuthState.isAuthenticated)).toBeFalse();
     expect(store.selectSnapshot(AuthState.accessToken)).toBeUndefined();
     expect(utilsServiceSpy.cleanStorage).toHaveBeenCalled();

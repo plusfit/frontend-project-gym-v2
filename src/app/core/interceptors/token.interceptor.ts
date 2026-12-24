@@ -5,13 +5,13 @@ import {
   HttpRequest,
 } from "@angular/common/http";
 import { inject } from "@angular/core";
-import { isAdminToken } from "@core/utilities/jwt-role.helper";
+import { isPanelToken } from "@core/utilities/jwt-role.helper";
 import { AuthState } from "@features/auth/state/auth.state";
 import { Store } from "@ngxs/store";
 import { catchError, throwError } from "rxjs";
 
 /**
- * Interceptor to attach the Authorization header strictly for valid Admin tokens.
+ * Interceptor to attach the Authorization header strictly for valid panel tokens (Admin or Trainer).
  */
 export const tokenInterceptor: HttpInterceptorFn = (
   request: HttpRequest<unknown>,
@@ -21,7 +21,7 @@ export const tokenInterceptor: HttpInterceptorFn = (
   const token = store.selectSnapshot(AuthState.accessToken);
 
   const outgoingRequest =
-    token && isAdminToken(token)
+    token && isPanelToken(token)
       ? request.clone({
           setHeaders: {
             Authorization: `Bearer ${token}`,

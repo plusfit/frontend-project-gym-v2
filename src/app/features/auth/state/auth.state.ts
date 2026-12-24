@@ -10,9 +10,11 @@ import {
   AdminAccessDeniedError,
   decodeJwtPayload,
   getRoleFromToken,
-  hasValidAdminAuthResponse,
+  hasValidPanelAuthResponse,
   isAdminAccessDeniedError,
   isAdminToken,
+  isPanelToken,
+  isTrainerToken,
 } from "@core/utilities/jwt-role.helper";
 import { Action, NgxsOnInit, Selector, State, StateContext } from "@ngxs/store";
 import { Observable, catchError, exhaustMap, of, switchMap, tap, throwError } from "rxjs";
@@ -65,8 +67,18 @@ export class AuthState implements NgxsOnInit {
   }
 
   @Selector()
+  static isTrainer(state: AuthStateModel): boolean {
+    return isTrainerToken(state.auth?.accessToken);
+  }
+
+  @Selector()
+  static canAccessPanel(state: AuthStateModel): boolean {
+    return isPanelToken(state.auth?.accessToken);
+  }
+
+  @Selector()
   static isAuthenticated(state: AuthStateModel): boolean {
-    return isAdminToken(state.auth?.accessToken);
+    return isPanelToken(state.auth?.accessToken);
   }
 
   @Selector()
@@ -97,7 +109,7 @@ export class AuthState implements NgxsOnInit {
     const state = ctx.getState();
     const hasStoredTokens = Boolean(state.auth?.accessToken || state.auth?.refreshToken);
 
-    if (hasStoredTokens && !isAdminToken(state.auth?.accessToken)) {
+    if (hasStoredTokens && !isPanelToken(state.auth?.accessToken)) {
       this.clearAuthSession(ctx);
       if (this.utilsService.isBrowser) {
         this.snackbar.showError(ADMIN_ACCESS_DENIED_TITLE, ADMIN_ACCESS_DENIED_MESSAGE);
@@ -119,7 +131,7 @@ export class AuthState implements NgxsOnInit {
               const refreshToken = data?.refreshToken;
               const responseRole = data?.role ?? data?.user?.role;
 
-              if (!hasValidAdminAuthResponse(accessToken, responseRole)) {
+              if (!hasValidPanelAuthResponse(accessToken, responseRole)) {
                 this.clearAuthSession(ctx);
                 return throwError(() => new AdminAccessDeniedError());
               }
@@ -157,7 +169,7 @@ export class AuthState implements NgxsOnInit {
   getUserPreferences(ctx: StateContext<AuthStateModel>): Observable<UserPreferences> {
     ctx.patchState({ preferences: null });
     const accessToken = ctx.getState().auth?.accessToken;
-    if (!accessToken || !isAdminToken(accessToken)) {
+    if (!accessToken || !isPanelToken(accessToken)) {
       return throwError(() => new Error("No hay token de acceso"));
     }
     return this.authService.getUserPreferences().pipe(
@@ -214,7 +226,7 @@ export class AuthState implements NgxsOnInit {
     }
 
     const decodedRefreshToken = decodeJwtPayload(rawRefreshToken);
-    if (decodedRefreshToken && !isAdminToken(rawRefreshToken)) {
+    if (decodedRefreshToken && !isPanelToken(rawRefreshToken)) {
       this.clearAuthSession(ctx);
       this.snackbar.showError(ADMIN_ACCESS_DENIED_TITLE, ADMIN_ACCESS_DENIED_MESSAGE);
       return throwError(() => new AdminAccessDeniedError());
@@ -231,7 +243,7 @@ export class AuthState implements NgxsOnInit {
           return throwError(() => new Error(data?.error || "Token de actualización inválido"));
         }
 
-        if (!hasValidAdminAuthResponse(accessToken, responseRole)) {
+        if (!hasValidPanelAuthResponse(accessToken, responseRole)) {
           return throwError(() => new AdminAccessDeniedError());
         }
 
@@ -260,7 +272,7 @@ export class AuthState implements NgxsOnInit {
 
   @Action(SetMockAuth)
   setMockAuth(ctx: StateContext<AuthStateModel>, action: SetMockAuth): void {
-    if (!isAdminToken(action.payload?.accessToken)) {
+    if (!isPanelToken(action.payload?.accessToken)) {
       this.clearAuthSession(ctx);
       return;
     }

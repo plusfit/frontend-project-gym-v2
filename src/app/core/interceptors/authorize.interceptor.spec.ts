@@ -8,6 +8,8 @@ import { UtilsService } from "@core/services/utils.service";
 import {
   ADMIN_ACCESS_DENIED_MESSAGE,
   ADMIN_ACCESS_DENIED_TITLE,
+  SECTION_ACCESS_DENIED_MESSAGE,
+  SECTION_ACCESS_DENIED_TITLE,
   isAdminAccessDeniedError,
 } from "@core/utilities/jwt-role.helper";
 import { AuthService } from "@features/auth/services/auth.service";
@@ -34,7 +36,8 @@ describe("HTTP auth interceptors (token, error, authorize)", () => {
 
   const adminToken = createTestJwt({ _id: "1", role: EClientRole.ADMIN });
   const expiredAdminToken = createTestJwt({ _id: "1", role: EClientRole.ADMIN }, -60);
-  const userToken = createTestJwt({ _id: "2", role: EClientRole.CLIENT });
+  const trainerToken = createTestJwt({ _id: "2", role: EClientRole.TRAINER });
+  const userToken = createTestJwt({ _id: "3", role: EClientRole.CLIENT });
 
   beforeEach(() => {
     routerSpy = jasmine.createSpyObj<Router>("Router", ["navigate"]);
@@ -68,20 +71,22 @@ describe("HTTP auth interceptors (token, error, authorize)", () => {
     httpMock.verify();
   });
 
-  it("attaches Authorization header for Admin token", () => {
-    store.reset({
-      auth: {
-        auth: { accessToken: adminToken, refreshToken: adminToken },
-        loading: false,
-        preferences: null,
-      },
-    });
+  it("attaches Authorization header for both Admin and Trainer tokens", () => {
+    for (const token of [adminToken, trainerToken]) {
+      store.reset({
+        auth: {
+          auth: { accessToken: token, refreshToken: token },
+          loading: false,
+          preferences: null,
+        },
+      });
 
-    http.get("/api/clients").subscribe();
+      http.get("/api/clients").subscribe();
 
-    const req = httpMock.expectOne("/api/clients");
-    expect(req.request.headers.get("Authorization")).toBe(`Bearer ${adminToken}`);
-    req.flush([]);
+      const req = httpMock.expectOne("/api/clients");
+      expect(req.request.headers.get("Authorization")).toBe(`Bearer ${token}`);
+      req.flush([]);
+    }
   });
 
   it("blocks outgoing protected requests when a User token is in state and clears session once", (done) => {
@@ -111,7 +116,40 @@ describe("HTTP auth interceptors (token, error, authorize)", () => {
     httpMock.expectNone("/api/clients");
   });
 
-  it("handles 403 Forbidden with role denial without triggering GetNewToken (no loop)", (done) => {
+  it("keeps Trainer logged in on 403 Forbidden, redirects to /, shows message, and does not loop", (done) => {
+    store.reset({
+      auth: {
+        auth: { accessToken: trainerToken, refreshToken: trainerToken },
+        loading: false,
+        preferences: null,
+      },
+    });
+
+    http.get("/api/payments").subscribe({
+      next: () => done.fail("Expected 403 error"),
+      error: (err) => {
+        expect(err.status).toBe(403);
+        expect(authServiceSpy.getNewToken).not.toHaveBeenCalled();
+        expect(store.selectSnapshot(AuthState.accessToken)).toBe(trainerToken);
+        expect(store.selectSnapshot(AuthState.isTrainer)).toBeTrue();
+        expect(routerSpy.navigate).toHaveBeenCalledWith(["/"]);
+        expect(snackbarSpy.showError).toHaveBeenCalledTimes(1);
+        expect(snackbarSpy.showError).toHaveBeenCalledWith(
+          SECTION_ACCESS_DENIED_TITLE,
+          SECTION_ACCESS_DENIED_MESSAGE,
+        );
+        done();
+      },
+    });
+
+    const req = httpMock.expectOne("/api/payments");
+    req.flush(
+      { message: "El usuario no tiene el rol requerido" },
+      { status: 403, statusText: "Forbidden" },
+    );
+  });
+
+  it("handles 403 Forbidden with role denial for Admin without triggering GetNewToken (no loop)", (done) => {
     store.reset({
       auth: {
         auth: { accessToken: expiredAdminToken, refreshToken: adminToken },

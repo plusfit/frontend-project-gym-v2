@@ -26,15 +26,22 @@ export class FilterSelectComponent {
   @Input() options!: any[];
   @Input() placeholder!: string;
   @Input() value!: string;
+  @Input() showOverdue = true;
 
   @Output() filterChange = new EventEmitter<{ withoutPlan: boolean, disabled: boolean, overdue: boolean }>();
 
-  filters: ValueSelect[] = [
+  private readonly allFilters: ValueSelect[] = [
     { value: 'all', viewValue: 'Todos' },
     { value: 'withoutPlan', viewValue: 'Sin Plan' },
     { value: 'disabled', viewValue: 'Deshabilitados' },
     { value: 'overdue', viewValue: 'Atrasados' },
   ];
+
+  get filters(): ValueSelect[] {
+    return this.showOverdue
+      ? this.allFilters
+      : this.allFilters.filter((filter) => filter.value !== 'overdue');
+  }
 
   onFilterChange(event: any): void {
     const selected = event.value;

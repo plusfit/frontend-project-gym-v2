@@ -74,6 +74,14 @@ export class TranslationPipe implements PipeTransform {
       case "estadoPago":
         return "Estado de Pago";
 
+      // Roles
+      case "Admin":
+        return "Administrador";
+      case "Trainer":
+        return "Entrenador";
+      case "User":
+        return "Cliente";
+
       // Payments fields
       case "amount":
         return "Monto";
