@@ -7,7 +7,7 @@ import { Router } from "@angular/router";
 import { SnackBarService } from "@core/services/snackbar.service";
 import { RecaptchaService } from "@core/services/recaptcha.service";
 import { passwordValidator } from "@core/validators/password.validator";
-import { Actions, ofActionSuccessful, Store } from "@ngxs/store";
+import { Store } from "@ngxs/store";
 import { BtnDirective } from "@shared/directives/btn/btn.directive";
 import { InputDirective } from "@shared/directives/btn/input.directive";
 import { ConditionalTextPipe } from "@shared/pipes/conditional-text.pipe";
@@ -41,7 +41,6 @@ export class LoginFormComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private store: Store,
-    private actions: Actions,
     private snackbar: SnackBarService,
     private recaptchaService: RecaptchaService,
   ) {}
@@ -74,13 +73,22 @@ export class LoginFormComponent implements OnInit, OnDestroy {
             recaptchaToken,
           };
 
-          this.store.dispatch(new Login(loginData));
-          this.actions.pipe(ofActionSuccessful(Login), takeUntil(this.destroy)).subscribe(() => {
-            this.router.navigate(["/"]);
-            //TODO
-            //this.store.dispatch(GetUserPreferences);
-            this.snackbar.showSuccess("Éxito!", "Bienvenido");
-          });
+          this.store
+            .dispatch(new Login(loginData))
+            .pipe(takeUntil(this.destroy))
+            .subscribe({
+              next: () => {
+                if (this.store.selectSnapshot(AuthState.canAccessPanel)) {
+                  this.router.navigate(["/"]);
+                  //TODO
+                  //this.store.dispatch(GetUserPreferences);
+                  this.snackbar.showSuccess("Éxito!", "Bienvenido");
+                }
+              },
+              error: () => {
+                // Error feedback and state cleanup are handled in AuthState
+              },
+            });
         },
         error: (error) => {
           console.error("Error al ejecutar reCAPTCHA:", error);

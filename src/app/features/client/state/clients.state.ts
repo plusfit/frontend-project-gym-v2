@@ -6,7 +6,7 @@ import { AuthService } from '@features/auth/services/auth.service';
 import { ExerciseService } from '@features/exercises/services/exercise.service';
 import { PlansService } from '@features/plans/services/plan.service';
 import { RoutineService } from '@features/routines/services/routine.service';
-import { Action, Selector, State, StateContext } from '@ngxs/store';
+import { Action, Selector, State, StateContext, Store } from '@ngxs/store';
 import {
   catchError,
   exhaustMap,
@@ -25,6 +25,11 @@ import {
   RegisterResponse,
   UserPasswordResponse,
 } from '../interface/clients.interface';
+import {
+  SECTION_ACCESS_DENIED_MESSAGE,
+  SECTION_ACCESS_DENIED_TITLE,
+} from '@core/utilities/jwt-role.helper';
+import { AuthState } from '@features/auth/state/auth.state';
 import { EClientRole } from '../../../core/enums/client-role.enum';
 import { ClientService } from '../services/client.service';
 import {
@@ -157,6 +162,7 @@ export class ClientsState {
     private exerciseService: ExerciseService,
     private planService: PlansService,
     private snackBarService: SnackBarService,
+    private store: Store,
   ) {}
 
   @Action(GetClients, { cancelUncompleted: true })
@@ -243,6 +249,7 @@ export class ClientsState {
       tap((response: any) => {
         const selectedClient = {
           _id: response.data._id,
+          role: response.data.role,
           name: response.data.userInfo?.name,
           identifier: response.data.email,
           password: response.data.userInfo?.password,
@@ -596,6 +603,19 @@ export class ClientsState {
     ctx: StateContext<ClientsStateModel>,
     { clientId, adminCode }: GetUserPassword,
   ): Observable<UserPasswordResponse> {
+    if (!this.store.selectSnapshot(AuthState.isAdmin)) {
+      ctx.patchState({
+        passwordError: 'forbidden',
+        passwordLoading: false,
+        userPassword: null,
+      });
+      this.snackBarService.showError(
+        SECTION_ACCESS_DENIED_TITLE,
+        SECTION_ACCESS_DENIED_MESSAGE,
+      );
+      return throwError(() => new Error(SECTION_ACCESS_DENIED_MESSAGE));
+    }
+
     ctx.patchState({
       passwordLoading: true,
       passwordError: null,

@@ -18,20 +18,23 @@
                 <mat-icon>email</mat-icon>
                 Recuperar Contraseña
           </button>
-          <button
-            mat-raised-button
-            color="warn"
-            (click)="togglePasswordSection()"
-            class="ml-4"
-          >
-            <mat-icon>{{ showPasswordSection ? 'visibility_off' : 'visibility' }}</mat-icon>
-            {{ showPasswordSection ? 'Ocultar' : 'Ver Contraseña' }}
-          </button>
+          @if (isAdmin$ | async) {
+            <button
+              mat-raised-button
+              color="warn"
+              data-testid="view-password-button"
+              (click)="togglePasswordSection()"
+              class="ml-4"
+            >
+              <mat-icon>{{ showPasswordSection ? 'visibility_off' : 'visibility' }}</mat-icon>
+              {{ showPasswordSection ? 'Ocultar' : 'Ver Contraseña' }}
+            </button>
+          }
         </div>
       </div>
 
-      @if (showPasswordSection) {
-        <div class="mt-5 p-5 bg-orange-50 rounded-lg border border-orange-200">
+      @if ((isAdmin$ | async) && showPasswordSection) {
+        <div class="mt-5 p-5 bg-orange-50 rounded-lg border border-orange-200" data-testid="view-password-section">
           <div class="flex mb-4">
             <mat-icon class="text-orange-600 mr-2">warning</mat-icon>
             <span class="text-orange-700 font-semibold">Acceso Restringido - Solo Administradores</span>

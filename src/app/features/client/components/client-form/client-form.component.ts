@@ -16,7 +16,13 @@ import { MatSelectModule } from "@angular/material/select";
 import { Router } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
 import { SnackBarService } from "@core/services/snackbar.service";
+import {
+  SECTION_ACCESS_DENIED_MESSAGE,
+  SECTION_ACCESS_DENIED_TITLE,
+  canEditAccount,
+} from "@core/utilities/jwt-role.helper";
 import { passwordValidator } from "@core/validators/password.validator";
+import { AuthState } from "@features/auth/state/auth.state";
 import {
   RegisterClient,
   UpdateAvailableDays,
@@ -261,6 +267,11 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
           this.currentAvailableDays = (this.clientData as any).availableDays || 0;
           this.availableDaysControl.setValue(this.currentAvailableDays);
         }
+
+        if (!this.canEditSelectedClient()) {
+          this.clientForm.disable();
+          this.availableDaysControl.disable();
+        }
       }
 
       this.store.dispatch(new GetPlan(this.clientData?.planId ?? ""));
@@ -281,7 +292,22 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
     }
   }
 
+  private canEditSelectedClient(): boolean {
+    if (!this.isEdit()) {
+      return true;
+    }
+    const actorRole = this.store.selectSnapshot(AuthState.userRole);
+    const actorId = this.store.selectSnapshot(AuthState.userId);
+    const targetId = this.clientData?._id || this.id();
+    return canEditAccount(actorRole, this.clientData?.role, actorId, targetId);
+  }
+
   registerClient() {
+    if (this.isEdit() && !this.canEditSelectedClient()) {
+      this.snackbar.showError(SECTION_ACCESS_DENIED_TITLE, SECTION_ACCESS_DENIED_MESSAGE);
+      return;
+    }
+
     if (this.clientForm.valid) {
       const userInfo = {
         name: this.clientForm.get("name")?.value,
@@ -498,6 +524,11 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
   }
 
   updateAvailableDays(): void {
+    if (this.isEdit() && !this.canEditSelectedClient()) {
+      this.snackbar.showError(SECTION_ACCESS_DENIED_TITLE, SECTION_ACCESS_DENIED_MESSAGE);
+      return;
+    }
+
     if (this.availableDaysControl.valid && this.id()) {
       const newDays = this.availableDaysControl.value;
 

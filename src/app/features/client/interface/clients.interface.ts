@@ -17,6 +17,7 @@ export class Client {
   surgicalHistory!: string | boolean;
   historyofPathologicalLesions!: string | boolean;
   CI!: number;
+  role?: EClientRole | string;
   planId!: string;
   routineId?: string;
   password?: string; // Password del usuario (solo se obtiene cuando se solicita específicamente)

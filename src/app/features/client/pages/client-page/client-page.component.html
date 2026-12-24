@@ -64,6 +64,7 @@
             <app-filter-select
               [placeholder]="'Selecciona un filtro'"
               [control]="filterControl"
+              [showOverdue]="isAdmin"
               (filterChange)="onFilterChange($event)"
               class="bg-white text-gray-700 rounded-lg"
             ></app-filter-select>
@@ -86,7 +87,9 @@
           [showDisabled]="true"
           [showDelete]="true"
           (addPayment)="addPayment($event)"
-          [showAddPayment]="true"
+          [showAddPayment]="isAdmin"
+          [canEditRow]="canEditClientRow"
+          [canManageRow]="canManageClientRow"
           class="w-full"
         >
           <mat-paginator

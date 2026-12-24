@@ -53,15 +53,17 @@
                         <i class="ph-clipboard" aria-hidden="true"></i>
                         Sin plan
                     </label>
-                    <label class="filter-chip" [class.on]="filters.overdue">
-                        <input
-                            type="checkbox"
-                            [ngModel]="filters.overdue"
-                            (ngModelChange)="applyFilters({ overdue: $event })"
-                        />
-                        <i class="ph-clock-countdown" aria-hidden="true"></i>
-                        Atrasados
-                    </label>
+                    @if (isAdmin) {
+                        <label class="filter-chip" [class.on]="filters.overdue">
+                            <input
+                                type="checkbox"
+                                [ngModel]="filters.overdue"
+                                (ngModelChange)="applyFilters({ overdue: $event })"
+                            />
+                            <i class="ph-clock-countdown" aria-hidden="true"></i>
+                            Atrasados
+                        </label>
+                    }
                     <label class="filter-chip" [class.on]="filters.disabled">
                         <input
                             type="checkbox"
