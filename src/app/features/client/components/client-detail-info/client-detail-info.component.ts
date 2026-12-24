@@ -15,7 +15,12 @@ import { LoaderComponent } from "../../../../shared/components/loader/loader.com
 import { TranslationPipe } from "@shared/pipes/translation.pipe";
 import { BadgeComponent } from "@shared/components/badge/badge.component";
 import { EColorBadge } from "@shared/enums/badge-color.enum";
+import {
+  SECTION_ACCESS_DENIED_MESSAGE,
+  SECTION_ACCESS_DENIED_TITLE,
+} from "@core/utilities/jwt-role.helper";
 import { ForgotPassword } from "@features/auth/state/auth.actions";
+import { AuthState } from "@features/auth/state/auth.state";
 import { SnackBarService } from "@core/services/snackbar.service";
 
 @Component({
@@ -45,6 +50,7 @@ export class ClientDetailInfoComponent implements OnInit, OnDestroy {
   forgotPasswordLoading$: Observable<boolean> | undefined;
   forgotPasswordSuccess$: Observable<boolean> | undefined;
   forgotPasswordError$: Observable<any> | undefined;
+  isAdmin$: Observable<boolean>;
   adminCodeForm: FormGroup;
   showPasswordSection = false;
   passwordVisible = false;
@@ -56,6 +62,7 @@ export class ClientDetailInfoComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private snackBarService: SnackBarService,
   ) {
+    this.isAdmin$ = this.store.select(AuthState.isAdmin);
     this.adminCodeForm = this.fb.group({
       adminCode: ['', [Validators.required, Validators.minLength(1)]]
     });
@@ -72,9 +79,15 @@ export class ClientDetailInfoComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Toggle the password section visibility
+   * Toggle the password section visibility (Admin only)
    */
   togglePasswordSection(): void {
+    if (!this.store.selectSnapshot(AuthState.isAdmin)) {
+      this.showPasswordSection = false;
+      this.snackBarService.showError(SECTION_ACCESS_DENIED_TITLE, SECTION_ACCESS_DENIED_MESSAGE);
+      return;
+    }
+
     this.showPasswordSection = !this.showPasswordSection;
     if (!this.showPasswordSection) {
       this.clearPassword();
@@ -82,9 +95,15 @@ export class ClientDetailInfoComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Request user password with admin code
+   * Request user password with admin code (Admin only)
    */
   requestPassword(): void {
+    if (!this.store.selectSnapshot(AuthState.isAdmin)) {
+      this.showPasswordSection = false;
+      this.snackBarService.showError(SECTION_ACCESS_DENIED_TITLE, SECTION_ACCESS_DENIED_MESSAGE);
+      return;
+    }
+
     if (this.adminCodeForm.valid) {
       const adminCode = this.adminCodeForm.get('adminCode')?.value;
       const clientInfo = this.store.selectSnapshot(ClientsState.getSelectedClient);
