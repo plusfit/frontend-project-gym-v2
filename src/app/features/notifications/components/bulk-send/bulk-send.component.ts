@@ -8,6 +8,7 @@ import { BadgeComponent } from "@shared/components/badge/badge.component";
 import { LoaderComponent } from "@shared/components/loader/loader.component";
 import { EColorBadge } from "@shared/enums/badge-color.enum";
 import { EClientRole } from "../../../../core/enums/client-role.enum";
+import { AuthState } from "../../../auth/state/auth.state";
 import { ClientService } from "../../../client/services/client.service";
 import { ClearBulkStatus, SendBulkMessage } from "../../actions/bulk-notifications.actions";
 import {
@@ -86,6 +87,7 @@ export class BulkSendComponent implements OnInit, OnDestroy {
     composeArea?: ElementRef<HTMLTextAreaElement>;
 
     step: BulkSendStep = "select";
+    isAdmin = false;
     testPhone = "";
     testSending = false;
     testFeedback: { kind: "ok" | "error"; text: string } | null = null;
@@ -116,6 +118,7 @@ export class BulkSendComponent implements OnInit, OnDestroy {
     ) {}
 
     ngOnInit(): void {
+        this.isAdmin = Boolean(this.store.selectSnapshot(AuthState.isAdmin));
         this.bulkStatus$ = this.store.select(BulkNotificationsState.getBulkStatus);
         this.sending$ = this.store.select(BulkNotificationsState.isBulkLoading);
         this.sendError$ = this.store.select(BulkNotificationsState.getBulkError);
@@ -166,7 +169,11 @@ export class BulkSendComponent implements OnInit, OnDestroy {
     }
 
     applyFilters(patch: Partial<BulkSendFilters>): void {
-        this.filters = { ...this.filters, ...patch };
+        const nextFilters = { ...this.filters, ...patch };
+        this.filters = {
+            ...nextFilters,
+            overdue: this.isAdmin ? nextFilters.overdue : false,
+        };
         // A new filter is a new question: the previous confirmation no longer
         // describes what is on screen.
         this.step = "select";
@@ -348,6 +355,7 @@ export class BulkSendComponent implements OnInit, OnDestroy {
         this.loadError = null;
 
         const { searchQ, withoutPlan, disabled, overdue } = this.filters;
+        const effectiveOverdue = this.isAdmin ? overdue : false;
 
         this.clientService
             .getClientsByName(
@@ -359,7 +367,7 @@ export class BulkSendComponent implements OnInit, OnDestroy {
                 searchQ,
                 withoutPlan,
                 disabled,
-                overdue,
+                effectiveOverdue,
             )
             .pipe(
                 tap((response: ClientsPageResponse) => {
