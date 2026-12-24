@@ -249,6 +249,7 @@ export class ClientsState {
       tap((response: any) => {
         const selectedClient = {
           _id: response.data._id,
+          role: response.data.role,
           name: response.data.userInfo?.name,
           identifier: response.data.email,
           password: response.data.userInfo?.password,

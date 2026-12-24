@@ -16,6 +16,7 @@ import {
 import {
   SECTION_ACCESS_DENIED_MESSAGE,
   SECTION_ACCESS_DENIED_TITLE,
+  canManageAccountRole,
 } from "@core/utilities/jwt-role.helper";
 import { AuthState } from "@features/auth/state/auth.state";
 import { CreatePayment } from "@features/payments/state/payments.actions";
@@ -192,11 +193,39 @@ export class ClientPageComponent implements OnInit, OnDestroy {
     this.store.dispatch(new GetClients(this.filterValues));
   }
 
+  readonly canManageClientRow = (client: { role?: string } | null | undefined): boolean => {
+    const actorRole = this.store.selectSnapshot(AuthState.userRole);
+    return canManageAccountRole(actorRole, client?.role);
+  };
+
+  private findClientById(id: string | undefined): { _id?: string; id?: string; role?: string } | undefined {
+    if (!id) {
+      return undefined;
+    }
+    const clients = (this.store.selectSnapshot(ClientsState.getClients) ?? []) as Array<{
+      _id?: string;
+      id?: string;
+      role?: string;
+    }>;
+    return clients.find((client) => client._id === id || client.id === id);
+  }
+
+  private assertCanManageClient(target: { role?: string } | undefined): boolean {
+    if (!this.canManageClientRow(target)) {
+      this.snackbar.showError(SECTION_ACCESS_DENIED_TITLE, SECTION_ACCESS_DENIED_MESSAGE);
+      return false;
+    }
+    return true;
+  }
+
   createClient(): void {
     this.router.navigate(["/clientes/crear"]);
   }
 
   editClient(id: string): void {
+    if (!this.assertCanManageClient(this.findClientById(id))) {
+      return;
+    }
     this.router.navigate([`/clientes/${id}`]);
   }
 
@@ -238,6 +267,11 @@ export class ClientPageComponent implements OnInit, OnDestroy {
   }
 
   toggleDisabledClient(event: any, disabled: boolean): void {
+    const target = event?.role ? event : this.findClientById(event?.id || event?._id);
+    if (!this.assertCanManageClient(target)) {
+      return;
+    }
+
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: "500px",
       data: {
@@ -263,6 +297,12 @@ export class ClientPageComponent implements OnInit, OnDestroy {
   }
 
   deleteClient(event: any): void {
+    const id = event?._id || event?.id || event;
+    const target = event?.role ? event : this.findClientById(id);
+    if (!this.assertCanManageClient(target)) {
+      return;
+    }
+
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: "500px",
       data: {
