@@ -6,10 +6,12 @@ import {
   AdminAccessDeniedError,
   RefreshTokenRejectedError,
   canAccessAdminPanel,
+  canEditAccount,
   canManageAccountRole,
   decodeJwtPayload,
   getRoleFromToken,
   getRoleLabel,
+  getUserIdFromToken,
   hasValidAdminAuthResponse,
   hasValidPanelAuthResponse,
   isAdminAccessDeniedError,
@@ -140,5 +142,31 @@ describe("jwt-role.helper", () => {
     expect(canManageAccountRole(EClientRole.TRAINER, EClientRole.ADMIN)).toBeFalse();
 
     expect(canManageAccountRole(EClientRole.CLIENT, EClientRole.CLIENT)).toBeFalse();
+  });
+
+  it("extracts user id from JWT payload and allows Trainers to edit only their own profile or Users", () => {
+    const trainerToken = createTestJwt({ _id: "trainer-1", role: EClientRole.TRAINER });
+    const subToken = createTestJwt({ sub: "sub-1", role: EClientRole.ADMIN });
+
+    expect(getUserIdFromToken(trainerToken)).toBe("trainer-1");
+    expect(getUserIdFromToken(subToken)).toBe("sub-1");
+    expect(getUserIdFromToken("bad-token")).toBeNull();
+    expect(getUserIdFromToken(null)).toBeNull();
+
+    // Trainer: can edit own account and User, cannot edit another Trainer or Admin
+    expect(canEditAccount(EClientRole.TRAINER, EClientRole.TRAINER, "trainer-1", "trainer-1")).toBeTrue();
+    expect(canEditAccount(EClientRole.TRAINER, EClientRole.CLIENT, "trainer-1", "user-1")).toBeTrue();
+    expect(canEditAccount(EClientRole.TRAINER, EClientRole.TRAINER, "trainer-1", "trainer-2")).toBeFalse();
+    expect(canEditAccount(EClientRole.TRAINER, EClientRole.TRAINER, "trainer-1", undefined)).toBeFalse();
+    expect(canEditAccount(EClientRole.TRAINER, EClientRole.ADMIN, "trainer-1", "admin-1")).toBeFalse();
+    expect(canEditAccount(EClientRole.TRAINER, EClientRole.ADMIN, "trainer-1", "trainer-1")).toBeFalse();
+
+    // Admin: can edit any account
+    expect(canEditAccount(EClientRole.ADMIN, EClientRole.ADMIN, "admin-1", "admin-2")).toBeTrue();
+    expect(canEditAccount(EClientRole.ADMIN, EClientRole.TRAINER, "admin-1", "trainer-1")).toBeTrue();
+    expect(canEditAccount(EClientRole.ADMIN, EClientRole.CLIENT, "admin-1", "user-1")).toBeTrue();
+
+    // User: cannot edit through panel helpers
+    expect(canEditAccount(EClientRole.CLIENT, EClientRole.CLIENT, "user-1", "user-1")).toBeFalse();
   });
 });

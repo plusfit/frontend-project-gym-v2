@@ -11,6 +11,7 @@ import {
   RefreshTokenRejectedError,
   decodeJwtPayload,
   getRoleFromToken,
+  getUserIdFromToken,
   hasValidPanelAuthResponse,
   isAdminAccessDeniedError,
   isAdminToken,
@@ -85,7 +86,7 @@ export class AuthState implements NgxsOnInit {
 
   @Selector()
   static userId(state: AuthStateModel): string | undefined {
-    return state.preferences?.id;
+    return state.preferences?.id ?? getUserIdFromToken(state.auth?.accessToken) ?? undefined;
   }
 
   @Selector()

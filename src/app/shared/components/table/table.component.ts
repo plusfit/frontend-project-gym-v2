@@ -62,6 +62,7 @@ export class TableComponent implements OnInit {
   @Input() showEdit = true;
   @Input() showChangeStatus = false;
   @Input() showStartChat = false;
+  @Input() canEditRow?: (element: any) => boolean;
   @Input() canManageRow?: (element: any) => boolean;
   /**
    * The list of column names to display in the table.
@@ -121,6 +122,13 @@ export class TableComponent implements OnInit {
     const isSelect = this.isSelect;
     const tableColums = isSelect ? ["select", ...this.displayedColumns] : this.displayedColumns;
     return tableColums;
+  }
+
+  canEditElement(element: any): boolean {
+    if (this.canEditRow) {
+      return this.canEditRow(element);
+    }
+    return this.canManageElement(element);
   }
 
   canManageElement(element: any): boolean {

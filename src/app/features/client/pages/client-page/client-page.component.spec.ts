@@ -37,8 +37,8 @@ describe("ClientPageComponent role-based payment and staff management controls",
   let snackbarSpy: jasmine.SpyObj<SnackBarService>;
   let routerSpy: jasmine.SpyObj<Router>;
 
-  const adminToken = createTestJwt({ _id: "1", role: EClientRole.ADMIN });
-  const trainerToken = createTestJwt({ _id: "2", role: EClientRole.TRAINER });
+  const adminToken = createTestJwt({ _id: "admin-1", role: EClientRole.ADMIN });
+  const trainerToken = createTestJwt({ _id: "trainer-self", role: EClientRole.TRAINER });
 
   const sampleRows = [
     {
@@ -49,6 +49,15 @@ describe("ClientPageComponent role-based payment and staff management controls",
       disabled: false,
       availableDays: 5,
       userInfo: { name: "Cliente Uno", CI: "12345678" },
+    },
+    {
+      _id: "trainer-self",
+      id: "trainer-self",
+      email: "mi-perfil@plusfit.uy",
+      role: EClientRole.TRAINER,
+      disabled: false,
+      availableDays: 0,
+      userInfo: { name: "Mi Perfil Entrenador", CI: "11345678" },
     },
     {
       _id: "trainer-2",
@@ -199,25 +208,51 @@ describe("ClientPageComponent role-based payment and staff management controls",
     );
   });
 
-  it("hides edit, disable, and delete actions in DOM on Trainer and Admin rows for Trainer, while Admin sees them", () => {
+  it("allows Trainer to edit own account (but not disable or delete) and blocks all mutations on other Trainer and Admin rows", () => {
     renderPage(trainerToken);
 
-    const trainerRowActions = openRowActionsMenu(1);
-    expect(trainerRowActions).toContain("Ver Detalle");
-    expect(trainerRowActions).not.toContain("Editar");
-    expect(trainerRowActions).not.toContain("Deshabilitar");
-    expect(trainerRowActions).not.toContain("Borrar");
+    // Row 1: own Trainer account -> Edit visible, Disable & Delete hidden
+    const ownRowActions = openRowActionsMenu(1);
+    expect(ownRowActions).toContain("Ver Detalle");
+    expect(ownRowActions).toContain("Editar");
+    expect(ownRowActions).not.toContain("Deshabilitar");
+    expect(ownRowActions).not.toContain("Borrar");
 
+    // Row 2: another Trainer -> Edit, Disable, Delete hidden
     overlayContainer.getContainerElement().innerHTML = "";
-    const adminRowActions = openRowActionsMenu(2);
+    const otherTrainerRowActions = openRowActionsMenu(2);
+    expect(otherTrainerRowActions).toContain("Ver Detalle");
+    expect(otherTrainerRowActions).not.toContain("Editar");
+    expect(otherTrainerRowActions).not.toContain("Deshabilitar");
+    expect(otherTrainerRowActions).not.toContain("Borrar");
+
+    // Row 3: Admin -> Edit, Disable, Delete hidden
+    overlayContainer.getContainerElement().innerHTML = "";
+    const adminRowActions = openRowActionsMenu(3);
     expect(adminRowActions).toContain("Ver Detalle");
     expect(adminRowActions).not.toContain("Editar");
     expect(adminRowActions).not.toContain("Deshabilitar");
     expect(adminRowActions).not.toContain("Borrar");
 
-    component.editClient("trainer-2");
-    component.toggleDisabledClient({ id: "admin-1", disabled: false }, false);
+    // Own account: edit navigates, disable & delete blocked
+    component.editClient("trainer-self");
+    expect(routerSpy.navigate).toHaveBeenCalledWith(["/clientes/trainer-self"]);
+
+    routerSpy.navigate.calls.reset();
+    snackbarSpy.showError.calls.reset();
+    component.toggleDisabledClient({ id: "trainer-self", disabled: false }, false);
     component.deleteClient(sampleRows[1]);
+    expect(dialogSpy.open).not.toHaveBeenCalled();
+    expect(snackbarSpy.showError).toHaveBeenCalledTimes(2);
+
+    // Other Trainer & Admin: edit, disable, delete blocked
+    snackbarSpy.showError.calls.reset();
+    component.editClient("trainer-2");
+    component.editClient("admin-1");
+    component.toggleDisabledClient({ id: "trainer-2", disabled: false }, false);
+    component.toggleDisabledClient({ id: "admin-1", disabled: false }, false);
+    component.deleteClient(sampleRows[2]);
+    component.deleteClient(sampleRows[3]);
     expect(routerSpy.navigate).not.toHaveBeenCalled();
     expect(dialogSpy.open).not.toHaveBeenCalled();
     expect(snackbarSpy.showError).toHaveBeenCalledWith(
@@ -225,9 +260,10 @@ describe("ClientPageComponent role-based payment and staff management controls",
       SECTION_ACCESS_DENIED_MESSAGE,
     );
 
+    // Admin sees Edit, Disable, Delete on Trainer rows
     overlayContainer.getContainerElement().innerHTML = "";
     renderPage(adminToken);
-    const adminViewingTrainerActions = openRowActionsMenu(1);
+    const adminViewingTrainerActions = openRowActionsMenu(2);
     expect(adminViewingTrainerActions).toContain("Editar");
     expect(adminViewingTrainerActions).toContain("Deshabilitar");
     expect(adminViewingTrainerActions).toContain("Borrar");

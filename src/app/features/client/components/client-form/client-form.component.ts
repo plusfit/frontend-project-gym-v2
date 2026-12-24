@@ -19,7 +19,7 @@ import { SnackBarService } from "@core/services/snackbar.service";
 import {
   SECTION_ACCESS_DENIED_MESSAGE,
   SECTION_ACCESS_DENIED_TITLE,
-  canManageAccountRole,
+  canEditAccount,
 } from "@core/utilities/jwt-role.helper";
 import { passwordValidator } from "@core/validators/password.validator";
 import { AuthState } from "@features/auth/state/auth.state";
@@ -297,7 +297,9 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
       return true;
     }
     const actorRole = this.store.selectSnapshot(AuthState.userRole);
-    return canManageAccountRole(actorRole, this.clientData?.role);
+    const actorId = this.store.selectSnapshot(AuthState.userId);
+    const targetId = this.clientData?._id || this.id();
+    return canEditAccount(actorRole, this.clientData?.role, actorId, targetId);
   }
 
   registerClient() {

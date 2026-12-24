@@ -153,6 +153,7 @@ describe("AuthState role enforcement (Admin, Trainer, User)", () => {
           expect(store.selectSnapshot(AuthState.isTrainer)).toBeTrue();
           expect(store.selectSnapshot(AuthState.canAccessPanel)).toBeTrue();
           expect(store.selectSnapshot(AuthState.isAuthenticated)).toBeTrue();
+          expect(store.selectSnapshot(AuthState.userId)).toBe("trainer-1");
           expect(store.selectSnapshot(AuthState.accessToken)).toBe(trainerAccessToken);
           expect(snackbarSpy.showError).not.toHaveBeenCalled();
           done();

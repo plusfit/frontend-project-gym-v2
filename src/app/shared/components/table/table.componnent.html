@@ -308,7 +308,7 @@
                   </div>
                 </button>
                 }
-                @if (showEdit && canManageElement(element)) {
+                @if (showEdit && canEditElement(element)) {
                 <button
                   (click)="emitEdit(element.id || element._id || element.cedula)"
                   type="button"

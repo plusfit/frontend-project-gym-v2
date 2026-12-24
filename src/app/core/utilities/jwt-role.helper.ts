@@ -100,6 +100,12 @@ export function getRoleFromToken(token: string | null | undefined): string | nul
   return typeof role === "string" && role.trim().length > 0 ? role : null;
 }
 
+export function getUserIdFromToken(token: string | null | undefined): string | null {
+  const payload = decodeJwtPayload(token);
+  const id = payload?.["_id"] ?? payload?.["id"] ?? payload?.["sub"];
+  return typeof id === "string" && id.trim().length > 0 ? id : null;
+}
+
 export function isAdminRole(role: unknown): boolean {
   return role === EClientRole.ADMIN;
 }
@@ -113,8 +119,9 @@ export function canAccessAdminPanel(role: unknown): boolean {
 }
 
 /**
- * Admins can manage any account; Trainers can only manage non-panel accounts (Clients/Users)
- * and cannot edit, disable, or delete Admins or other Trainers.
+ * Admins can manage (disable/delete) any account; Trainers can only disable/delete
+ * non-panel accounts (Clients/Users) and cannot disable or delete themselves,
+ * other Trainers, or Admins.
  */
 export function canManageAccountRole(actorRole: unknown, targetRole: unknown): boolean {
   if (isAdminRole(actorRole)) {
@@ -122,6 +129,33 @@ export function canManageAccountRole(actorRole: unknown, targetRole: unknown): b
   }
   if (isTrainerRole(actorRole)) {
     return !canAccessAdminPanel(targetRole);
+  }
+  return false;
+}
+
+/**
+ * Admins can edit any account; Trainers can edit non-panel accounts (Clients/Users)
+ * and their own Trainer profile, but cannot edit Admins or other Trainers.
+ */
+export function canEditAccount(
+  actorRole: unknown,
+  targetRole: unknown,
+  actorId?: string | null,
+  targetId?: string | null,
+): boolean {
+  if (isAdminRole(actorRole)) {
+    return true;
+  }
+  if (isTrainerRole(actorRole)) {
+    if (!canAccessAdminPanel(targetRole)) {
+      return true;
+    }
+    return Boolean(
+      isTrainerRole(targetRole) &&
+        actorId &&
+        targetId &&
+        actorId.trim() === targetId.trim(),
+    );
   }
   return false;
 }
