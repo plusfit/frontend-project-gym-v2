@@ -12,7 +12,7 @@ import { NgxsModule, Store } from "@ngxs/store";
 import { firstValueFrom } from "rxjs";
 import { environment } from "../../../../environments/environment";
 import { ClientService } from "../services/client.service";
-import { GetClients, UpdateClient } from "./clients.actions";
+import { GetClients, ToggleDisabledClient, UpdateClient } from "./clients.actions";
 import { ClientsState } from "./clients.state";
 
 function createTestJwt(payload: Record<string, unknown>): string {
@@ -76,7 +76,7 @@ describe("ClientsState & ClientService role filtering and role updates", () => {
     });
   }
 
-  it("requests role=Trainer when Admin dispatches GetClients with role=Trainer and defaults to User otherwise", async () => {
+  it("requests role=Trainer without disabled param when Admin lists Trainers and keeps disabled=false/true for User filters", async () => {
     setActor(adminToken);
 
     const trainerPromise = firstValueFrom(
@@ -91,8 +91,27 @@ describe("ClientsState & ClientService role filtering and role updates", () => {
 
     const trainerReq = httpMock.expectOne((req) => req.url === `${environment.api}/clients`);
     expect(trainerReq.request.params.get("role")).toBe(EClientRole.TRAINER);
-    trainerReq.flush({ data: { data: [], total: 0 } });
+    expect(trainerReq.request.params.has("disabled")).toBeFalse();
+    trainerReq.flush({ data: { data: [], total: 12 } });
     await trainerPromise;
+
+    const trainerPage2Promise = firstValueFrom(
+      store.dispatch(
+        new GetClients({
+          page: 2,
+          pageSize: 10,
+          searchQ: "Coach",
+          role: EClientRole.TRAINER,
+        }),
+      ),
+    );
+    const trainerPage2Req = httpMock.expectOne((req) => req.url === `${environment.api}/clients`);
+    expect(trainerPage2Req.request.params.get("role")).toBe(EClientRole.TRAINER);
+    expect(trainerPage2Req.request.params.get("page")).toBe("2");
+    expect(trainerPage2Req.request.params.get("name")).toBe("Coach");
+    expect(trainerPage2Req.request.params.has("disabled")).toBeFalse();
+    trainerPage2Req.flush({ data: { data: [], total: 12 } });
+    await trainerPage2Promise;
 
     const defaultPromise = firstValueFrom(
       store.dispatch(
@@ -104,8 +123,76 @@ describe("ClientsState & ClientService role filtering and role updates", () => {
     );
     const defaultReq = httpMock.expectOne((req) => req.url === `${environment.api}/clients`);
     expect(defaultReq.request.params.get("role")).toBe(EClientRole.CLIENT);
+    expect(defaultReq.request.params.get("disabled")).toBe("false");
     defaultReq.flush({ data: { data: [], total: 0 } });
     await defaultPromise;
+
+    const disabledUsersPromise = firstValueFrom(
+      store.dispatch(
+        new GetClients({
+          page: 1,
+          pageSize: 10,
+          disabled: true,
+        }),
+      ),
+    );
+    const disabledUsersReq = httpMock.expectOne((req) => req.url === `${environment.api}/clients`);
+    expect(disabledUsersReq.request.params.get("role")).toBe(EClientRole.CLIENT);
+    expect(disabledUsersReq.request.params.get("disabled")).toBe("true");
+    disabledUsersReq.flush({ data: { data: [], total: 0 } });
+    await disabledUsersPromise;
+  });
+
+  it("keeps a Trainer row in state with updated disabled flag on ToggleDisabledClient while still filtering out Users", async () => {
+    store.reset({
+      auth: {
+        auth: { accessToken: adminToken, refreshToken: adminToken },
+        loading: false,
+        preferences: null,
+      },
+      clients: {
+        clients: [
+          { _id: "trainer-1", role: EClientRole.TRAINER, disabled: false },
+          { _id: "user-1", role: EClientRole.CLIENT, disabled: false },
+        ],
+        total: 2,
+        loading: false,
+      },
+    });
+
+    const disableTrainerPromise = firstValueFrom(
+      store.dispatch(new ToggleDisabledClient("trainer-1", true)),
+    );
+    const disableTrainerReq = httpMock.expectOne(`${environment.api}/clients/trainer-1/disabled`);
+    expect(disableTrainerReq.request.body).toEqual({ disabled: true });
+    disableTrainerReq.flush({ data: { _id: "trainer-1", disabled: true } });
+    await disableTrainerPromise;
+
+    const afterDisable = store.selectSnapshot(ClientsState.getClients) as any[];
+    const updatedTrainer = afterDisable.find((c) => c._id === "trainer-1");
+    expect(updatedTrainer).toBeDefined();
+    expect(updatedTrainer.disabled).toBeTrue();
+
+    const enableTrainerPromise = firstValueFrom(
+      store.dispatch(new ToggleDisabledClient("trainer-1", false)),
+    );
+    const enableTrainerReq = httpMock.expectOne(`${environment.api}/clients/trainer-1/disabled`);
+    expect(enableTrainerReq.request.body).toEqual({ disabled: false });
+    enableTrainerReq.flush({ data: { _id: "trainer-1", disabled: false } });
+    await enableTrainerPromise;
+
+    const afterEnable = store.selectSnapshot(ClientsState.getClients) as any[];
+    expect(afterEnable.find((c) => c._id === "trainer-1")?.disabled).toBeFalse();
+
+    const disableUserPromise = firstValueFrom(
+      store.dispatch(new ToggleDisabledClient("user-1", true)),
+    );
+    const disableUserReq = httpMock.expectOne(`${environment.api}/clients/user-1/disabled`);
+    disableUserReq.flush({ data: { _id: "user-1", disabled: true } });
+    await disableUserPromise;
+
+    const afterUserDisable = store.selectSnapshot(ClientsState.getClients) as any[];
+    expect(afterUserDisable.find((c) => c._id === "user-1")).toBeUndefined();
   });
 
   it("forces role=User even if a Trainer dispatches GetClients with role=Trainer", async () => {

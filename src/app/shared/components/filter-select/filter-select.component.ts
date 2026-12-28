@@ -32,7 +32,7 @@ export class FilterSelectComponent {
 
   @Output() filterChange = new EventEmitter<{
     withoutPlan: boolean;
-    disabled: boolean;
+    disabled?: boolean;
     overdue: boolean;
     role: EClientRole;
   }>();
@@ -60,7 +60,7 @@ export class FilterSelectComponent {
   onFilterChange(event: any): void {
     const selected = event.value;
     let withoutPlan = false;
-    let disabled = false;
+    let disabled: boolean | undefined = false;
     let overdue = false;
     let role = EClientRole.CLIENT;
 
@@ -72,6 +72,7 @@ export class FilterSelectComponent {
       overdue = true;
     } else if (selected === 'trainers' && this.showTrainers) {
       role = EClientRole.TRAINER;
+      disabled = undefined;
     }
 
     this.filterChange.emit({ withoutPlan, disabled, overdue, role });

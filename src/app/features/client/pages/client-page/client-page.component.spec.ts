@@ -1,4 +1,5 @@
 import { OverlayContainer } from "@angular/cdk/overlay";
+import { EventEmitter } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
@@ -13,7 +14,7 @@ import {
 import { AuthService } from "@features/auth/services/auth.service";
 import { AuthState } from "@features/auth/state/auth.state";
 import { ClientService } from "@features/client/services/client.service";
-import { GetClients } from "@features/client/state/clients.actions";
+import { GetClients, ToggleDisabledClient } from "@features/client/state/clients.actions";
 import { ClientsState } from "@features/client/state/clients.state";
 import { ExerciseService } from "@features/exercises/services/exercise.service";
 import { PlansService } from "@features/plans/services/plan.service";
@@ -291,23 +292,28 @@ describe("ClientPageComponent role-based payment and staff management controls",
     trainerOption?.click();
     fixture.detectChanges();
 
+    // Selecting Entrenadores dispatches GetClients once with role=Trainer and disabled omitted
+    expect(dispatchSpy).toHaveBeenCalledTimes(1);
     const trainerFilterAction = dispatchSpy.calls.mostRecent().args[0] as GetClients;
     expect(trainerFilterAction.payload.role).toBe(EClientRole.TRAINER);
+    expect(trainerFilterAction.payload.disabled).toBeUndefined();
     expect(trainerFilterAction.payload.page).toBe(1);
 
-    // Search preserves role=Trainer
+    // Search preserves role=Trainer and disabled=undefined
     dispatchSpy.calls.reset();
     component.onSearch({ searchQ: "Carlos" });
     const searchAction = dispatchSpy.calls.mostRecent().args[0] as GetClients;
     expect(searchAction.payload.role).toBe(EClientRole.TRAINER);
+    expect(searchAction.payload.disabled).toBeUndefined();
     expect(searchAction.payload.searchQ).toBe("Carlos");
     expect(searchAction.payload.page).toBe(1);
 
-    // Pagination preserves role=Trainer and searchQ
+    // Pagination preserves role=Trainer, disabled=undefined and searchQ
     dispatchSpy.calls.reset();
     component.paginate({ pageIndex: 1, pageSize: 10, length: 20 });
     const pageAction = dispatchSpy.calls.mostRecent().args[0] as GetClients;
     expect(pageAction.payload.role).toBe(EClientRole.TRAINER);
+    expect(pageAction.payload.disabled).toBeUndefined();
     expect(pageAction.payload.page).toBe(2);
     expect(pageAction.payload.searchQ).toBe("Carlos");
 
@@ -326,5 +332,79 @@ describe("ClientPageComponent role-based payment and staff management controls",
     component.filterControl.setValue("trainers");
     const blockedTrainerAction = dispatchSpy.calls.mostRecent().args[0] as GetClients;
     expect(blockedTrainerAction.payload.role).toBe(EClientRole.CLIENT);
+    expect(blockedTrainerAction.payload.disabled).toBeFalse();
+  });
+
+  it("renders enabled and disabled trainers with Estado badges and lets Admin re-enable or edit a disabled trainer", () => {
+    const trainerRows = [
+      {
+        _id: "trainer-active",
+        id: "trainer-active",
+        email: "activo@plusfit.uy",
+        role: EClientRole.TRAINER,
+        disabled: false,
+        availableDays: 0,
+        userInfo: { name: "Coach Activo", CI: "11111111" },
+      },
+      {
+        _id: "trainer-disabled",
+        id: "trainer-disabled",
+        email: "inactivo@plusfit.uy",
+        role: EClientRole.TRAINER,
+        disabled: true,
+        availableDays: 0,
+        userInfo: { name: "Coach Inactivo", CI: "22222222" },
+      },
+    ];
+
+    renderPage(adminToken, trainerRows);
+    component.filterControl.setValue("trainers");
+    fixture.detectChanges();
+
+    const headerTexts = Array.from(fixture.nativeElement.querySelectorAll("th")).map((th: any) =>
+      th.textContent.replace(/\s+/g, " ").trim().toLowerCase(),
+    );
+    expect(headerTexts).toContain("estado");
+
+    const rows = Array.from(fixture.nativeElement.querySelectorAll("tbody tr")) as HTMLElement[];
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain("Habilitado");
+    expect(rows[1].textContent).toContain("Deshabilitado");
+
+    // Disabled trainer row menu exposes Habilitar and Editar
+    overlayContainer.getContainerElement().innerHTML = "";
+    const disabledTrainerActions = openRowActionsMenu(1);
+    expect(disabledTrainerActions).toContain("Habilitar");
+    expect(disabledTrainerActions).toContain("Editar");
+
+    // Re-enabling confirms and dispatches ToggleDisabledClient(id, false)
+    const confirmEmitter = new EventEmitter<boolean>();
+    dialogSpy.open.and.returnValue({
+      componentInstance: { confirm: confirmEmitter },
+    } as any);
+
+    dispatchSpy.calls.reset();
+    component.toggleDisabledClient({ id: "trainer-disabled", disabled: true }, true);
+    confirmEmitter.emit(true);
+
+    expect(dispatchSpy).toHaveBeenCalledWith(new ToggleDisabledClient("trainer-disabled", false));
+
+    // Admin can open Edit on the disabled trainer to demote them
+    routerSpy.navigate.calls.reset();
+    component.editClient("trainer-disabled");
+    expect(routerSpy.navigate).toHaveBeenCalledWith(["/clientes/trainer-disabled"]);
+
+    // Switching back to Todos restores disabled=false, role=User, and Estado de Pago column
+    dispatchSpy.calls.reset();
+    component.filterControl.setValue("all");
+    fixture.detectChanges();
+    const backToUsersAction = dispatchSpy.calls.mostRecent().args[0] as GetClients;
+    expect(backToUsersAction.payload.role).toBe(EClientRole.CLIENT);
+    expect(backToUsersAction.payload.disabled).toBeFalse();
+    const restoredHeaders = Array.from(fixture.nativeElement.querySelectorAll("th")).map((th: any) =>
+      th.textContent.replace(/\s+/g, " ").trim().toLowerCase(),
+    );
+    expect(restoredHeaders).toContain("estado de pago");
+    expect(restoredHeaders).not.toContain("estado");
   });
 });

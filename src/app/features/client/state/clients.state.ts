@@ -183,7 +183,8 @@ export class ClientsState {
         : EClientRole.CLIENT;
     const CIFilter = searchQ ?? '';
     const withoutPlanFilter = withoutPlan ?? false;
-    const disabledFilter = disabled ?? false;
+    const disabledFilter =
+      role === EClientRole.TRAINER ? disabled : (disabled ?? false);
     const overdueFilter = overdue ?? false;
 
     const getClientsObservable = this.clientService.getClientsByName(
@@ -511,13 +512,20 @@ export class ClientsState {
 
     return this.clientService.toggleDisabledClient(id, disabled).pipe(
       tap(() => {
-        const clients = ctx
-          .getState()
-          .clients?.filter((client) => client._id !== id);
+        const currentClients = ctx.getState().clients ?? [];
+        const targetClient = currentClients.find((client) => client._id === id);
+        const clients =
+          targetClient?.role === EClientRole.TRAINER
+            ? currentClients.map((client) =>
+                client._id === id ? { ...client, disabled } : client,
+              )
+            : currentClients.filter((client) => client._id !== id);
         ctx.patchState({ clients, loading: false });
         this.snackBarService.showSuccess(
           'Éxito',
-          'Cliente desactivado correctamente',
+          disabled
+            ? 'Cliente desactivado correctamente'
+            : 'Cliente habilitado correctamente',
         );
       }),
       catchError((error) => {

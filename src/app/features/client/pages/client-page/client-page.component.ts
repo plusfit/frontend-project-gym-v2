@@ -76,24 +76,7 @@ export class ClientPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.isAdmin = this.store.selectSnapshot(AuthState.isAdmin);
-    this.displayedColumns = this.isAdmin
-      ? [
-          "userInfo.avatarUrl",
-          "userInfo.name",
-          "userInfo.CI",
-          "email",
-          "lastAccess",
-          "estadoPago",
-          "acciones",
-        ]
-      : [
-          "userInfo.avatarUrl",
-          "userInfo.name",
-          "userInfo.CI",
-          "email",
-          "lastAccess",
-          "acciones",
-        ];
+    this.updateDisplayedColumns(EClientRole.CLIENT);
 
     this.clients = this.store.select(ClientsState.getClients);
     this.loading = this.store.select(ClientsState.isLoading);
@@ -165,9 +148,44 @@ export class ClientPageComponent implements OnInit, OnDestroy {
     this.store.dispatch(new GetClients(this.filterValues));
   }
 
+  private updateDisplayedColumns(role: EClientRole): void {
+    if (!this.isAdmin) {
+      this.displayedColumns = [
+        "userInfo.avatarUrl",
+        "userInfo.name",
+        "userInfo.CI",
+        "email",
+        "lastAccess",
+        "acciones",
+      ];
+      return;
+    }
+
+    this.displayedColumns =
+      role === EClientRole.TRAINER
+        ? [
+            "userInfo.avatarUrl",
+            "userInfo.name",
+            "userInfo.CI",
+            "email",
+            "lastAccess",
+            "disabled",
+            "acciones",
+          ]
+        : [
+            "userInfo.avatarUrl",
+            "userInfo.name",
+            "userInfo.CI",
+            "email",
+            "lastAccess",
+            "estadoPago",
+            "acciones",
+          ];
+  }
+
   onFilterChange(filters: {
     withoutPlan: boolean;
-    disabled: boolean;
+    disabled?: boolean;
     overdue: boolean;
     role?: EClientRole;
   }): void {
@@ -175,12 +193,16 @@ export class ClientPageComponent implements OnInit, OnDestroy {
       this.isAdmin && filters.role === EClientRole.TRAINER
         ? EClientRole.TRAINER
         : EClientRole.CLIENT;
+    const disabled =
+      role === EClientRole.TRAINER ? filters.disabled : (filters.disabled ?? false);
+
+    this.updateDisplayedColumns(role);
 
     this.filterValues = {
       ...this.filterValues,
       page: 1,
       withoutPlan: filters.withoutPlan,
-      disabled: filters.disabled,
+      disabled,
       overdue: this.isAdmin ? filters.overdue : false,
       role,
     };
@@ -194,7 +216,7 @@ export class ClientPageComponent implements OnInit, OnDestroy {
 
   private applyFilterFromControl(selectedValue: string): void {
     let withoutPlan = false;
-    let disabled = false;
+    let disabled: boolean | undefined = false;
     let overdue = false;
     let role = EClientRole.CLIENT;
 
@@ -206,7 +228,10 @@ export class ClientPageComponent implements OnInit, OnDestroy {
       overdue = true;
     } else if (selectedValue === "trainers" && this.isAdmin) {
       role = EClientRole.TRAINER;
+      disabled = undefined;
     }
+
+    this.updateDisplayedColumns(role);
 
     this.filterValues = {
       ...this.filterValues,
