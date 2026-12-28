@@ -140,7 +140,11 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
     private dialog: MatDialog,
   ) { }
 
-  ngOnInit(): void {
+  private ensureFormInitialized(): void {
+    if (this.clientForm) {
+      return;
+    }
+
     this.clientForm = this.fb.group({
       name: ["", [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
       identifier: ["", [Validators.required, Validators.email]],
@@ -158,6 +162,10 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
       plan: ["", [Validators.required]],
       CI: ["", [Validators.required, Validators.pattern("^[0-9]{8,15}$")]],
     });
+  }
+
+  ngOnInit(): void {
+    this.ensureFormInitialized();
 
     // Validar CI solo en modo creación
     if (!this.isEdit()) {
@@ -187,6 +195,7 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
   }
 
   ngOnChanges(): void {
+    this.ensureFormInitialized();
     if (this.isEdit()) {
       // Deshabilitar campos de email y contraseña en modo edición
       this.clientForm.get("identifier")?.disable();
@@ -271,6 +280,7 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
         if (!this.canEditSelectedClient()) {
           this.clientForm.disable();
           this.availableDaysControl.disable();
+          return;
         }
       }
 
@@ -290,6 +300,10 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
           }
         });
     }
+  }
+
+  get canEditTarget(): boolean {
+    return this.canEditSelectedClient();
   }
 
   private canEditSelectedClient(): boolean {

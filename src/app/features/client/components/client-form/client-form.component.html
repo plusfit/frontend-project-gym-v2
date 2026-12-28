@@ -270,8 +270,8 @@
     </div>
   </div>
 
-  <!-- AVAILABLE DAYS SECTION (only in edit mode) -->
-  @if (isEdit()) {
+  <!-- AVAILABLE DAYS SECTION (only in edit mode when allowed) -->
+  @if (isEdit() && canEditTarget) {
     <div class="mb-8">
       <span
         class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-600 to-emerald-600 pb-2 border-b border-gray-200 block"
@@ -340,16 +340,18 @@
     >
       Cancelar
     </button>
-    <button
-      appBtn
-      [disabled]="clientForm.invalid || (loadingClient$ | async)"
-      [animate]="true"
-      [loader]="(loadingClient$ | async)!"
-      type="submit"
-      color="primary"
-      class="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white font-bold py-3 px-8 rounded-lg shadow-md transform hover:scale-105 transition-all"
-    >
-      Guardar
-    </button>
+    @if (canEditTarget) {
+      <button
+        appBtn
+        [disabled]="clientForm.invalid || (loadingClient$ | async)"
+        [animate]="true"
+        [loader]="(loadingClient$ | async)!"
+        type="submit"
+        color="primary"
+        class="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white font-bold py-3 px-8 rounded-lg shadow-md transform hover:scale-105 transition-all"
+      >
+        Guardar
+      </button>
+    }
   </div>
 </form>

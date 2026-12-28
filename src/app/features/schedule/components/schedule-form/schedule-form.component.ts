@@ -15,6 +15,12 @@ import {
 import { MatDividerModule } from '@angular/material/divider';
 import { SnackBarService } from '@core/services/snackbar.service';
 import {
+  SECTION_ACCESS_DENIED_MESSAGE,
+  SECTION_ACCESS_DENIED_TITLE,
+  canEditAccount,
+} from '@core/utilities/jwt-role.helper';
+import { AuthState } from '@features/auth/state/auth.state';
+import {
   DeleteClient,
   EditHour,
   SelectedClient,
@@ -113,7 +119,28 @@ export class ScheduleFormComponent implements OnInit, OnDestroy {
     });
   }
 
+  canRemoveClient(
+    client: { _id?: string; id?: string; role?: string } | null | undefined,
+  ): boolean {
+    const actorRole = this.store.selectSnapshot(AuthState.userRole);
+    const actorId = this.store.selectSnapshot(AuthState.userId);
+    const targetId = client?._id || client?.id;
+    return canEditAccount(actorRole, client?.role, actorId, targetId);
+  }
+
   removeClient(id: string, email: string) {
+    const enrolledClients = (this.store.selectSnapshot(ScheduleState.clients) ?? []) as Array<{
+      _id?: string;
+      id?: string;
+      role?: string;
+    }>;
+    const target = enrolledClients.find((c) => c._id === id || c.id === id) ?? { _id: id };
+
+    if (!this.canRemoveClient(target)) {
+      this.snackbar.showError(SECTION_ACCESS_DENIED_TITLE, SECTION_ACCESS_DENIED_MESSAGE);
+      return;
+    }
+
     //TODO: cambiar email to name cuando se agregue el campo
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '500px',

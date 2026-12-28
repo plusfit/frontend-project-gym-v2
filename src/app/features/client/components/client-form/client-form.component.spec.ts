@@ -133,11 +133,13 @@ describe("ClientFormComponent edit permissions (Trainer own profile vs staff vs 
     snackbarSpy.showError.calls.reset();
   }
 
-  it("keeps the edit form enabled and allows submit when a Trainer edits their own profile", () => {
+  it("keeps the edit form enabled and renders Save and Available Days controls when a Trainer edits their own profile", () => {
     mountEditForm(trainerToken, "trainer-self", EClientRole.TRAINER);
 
     expect(component.clientForm.get("name")?.enabled).toBeTrue();
     expect(component.clientForm.get("phone")?.enabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('button[type="submit"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain("Gestionar Días Disponibles");
 
     component.registerClient();
 
@@ -149,6 +151,8 @@ describe("ClientFormComponent edit permissions (Trainer own profile vs staff vs 
     mountEditForm(trainerToken, "user-1", EClientRole.CLIENT);
 
     expect(component.clientForm.get("name")?.enabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('button[type="submit"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain("Gestionar Días Disponibles");
 
     component.registerClient();
 
@@ -156,10 +160,12 @@ describe("ClientFormComponent edit permissions (Trainer own profile vs staff vs 
     expect(dispatchSpy).toHaveBeenCalledWith(jasmine.any(UpdateClient));
   });
 
-  it("disables the edit form and blocks submit when a Trainer opens another Trainer profile", () => {
+  it("hides Save and Available Days controls in DOM and blocks submit when a Trainer opens another Trainer profile", () => {
     mountEditForm(trainerToken, "trainer-other", EClientRole.TRAINER);
 
     expect(component.clientForm.disabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('button[type="submit"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain("Gestionar Días Disponibles");
 
     component.registerClient();
 
@@ -170,10 +176,12 @@ describe("ClientFormComponent edit permissions (Trainer own profile vs staff vs 
     );
   });
 
-  it("disables the edit form and blocks submit when a Trainer opens an Admin profile", () => {
+  it("hides Save and Available Days controls in DOM and blocks submit when a Trainer opens an Admin profile", () => {
     mountEditForm(trainerToken, "admin-1", EClientRole.ADMIN);
 
     expect(component.clientForm.disabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('button[type="submit"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain("Gestionar Días Disponibles");
 
     component.registerClient();
 
@@ -184,10 +192,12 @@ describe("ClientFormComponent edit permissions (Trainer own profile vs staff vs 
     );
   });
 
-  it("allows an Admin to edit a Trainer profile", () => {
+  it("allows an Admin to edit a Trainer profile and renders Save and Available Days controls", () => {
     mountEditForm(adminToken, "trainer-other", EClientRole.TRAINER);
 
     expect(component.clientForm.get("name")?.enabled).toBeTrue();
+    expect(fixture.nativeElement.querySelector('button[type="submit"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain("Gestionar Días Disponibles");
 
     component.registerClient();
 

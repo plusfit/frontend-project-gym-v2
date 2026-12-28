@@ -82,6 +82,7 @@
                 [gradient]="true"
               ></app-title>
               <button
+                *ngIf="canEditClientRoutine"
                 type="button"
                 (click)="openAddSubRoutinesDialog()"
                 class="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white font-bold py-3 px-6 rounded-lg shadow-md transform hover:scale-105 transition-all flex items-center space-x-2"
@@ -109,6 +110,7 @@
           Cancelar
         </button>
         <button
+          *ngIf="canEditClientRoutine"
           appBtn
           color="primary"
           class="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white font-bold py-3 px-6 rounded-lg shadow-md transform hover:scale-105 transition-all"
