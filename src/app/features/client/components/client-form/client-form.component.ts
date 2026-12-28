@@ -15,11 +15,14 @@ import { MatRadioModule } from "@angular/material/radio";
 import { MatSelectModule } from "@angular/material/select";
 import { Router } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
+import { EClientRole } from "@core/enums/client-role.enum";
 import { SnackBarService } from "@core/services/snackbar.service";
 import {
   SECTION_ACCESS_DENIED_MESSAGE,
   SECTION_ACCESS_DENIED_TITLE,
   canEditAccount,
+  getRoleLabel,
+  isAdminRole,
 } from "@core/utilities/jwt-role.helper";
 import { passwordValidator } from "@core/validators/password.validator";
 import { AuthState } from "@features/auth/state/auth.state";
@@ -33,7 +36,7 @@ import { ClientsState } from "@features/client/state/clients.state";
 import { AssignPlanToUser, GetPlan, GetPlans } from "@features/plans/state/plan.actions";
 import { PlansState } from "@features/plans/state/plan.state";
 import { Actions, ofActionSuccessful, Store } from "@ngxs/store";
-import { Subject, switchMap, takeUntil } from "rxjs";
+import { Subject, switchMap, take, takeUntil } from "rxjs";
 import { AutocompleteComponent } from "../../../../shared/components/autocomplete/autocomplete.component";
 import { InputComponent } from "../../../../shared/components/input/input.component";
 import { BtnDirective } from "@shared/directives/btn/btn.directive";
@@ -121,6 +124,13 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
     { value: "low", viewValue: "Baja" },
   ];
 
+  readonly roleOptions: Array<{ value: EClientRole; viewValue: string }> = [
+    { value: EClientRole.CLIENT, viewValue: "Cliente" },
+    { value: EClientRole.TRAINER, viewValue: "Entrenador" },
+  ];
+
+  initialRole: EClientRole | string = EClientRole.CLIENT;
+
   private _destroyed = new Subject<void>();
   showPassword: boolean = false;
 
@@ -161,6 +171,7 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
       respiratoryHistory: ["", [Validators.required]],
       plan: ["", [Validators.required]],
       CI: ["", [Validators.required, Validators.pattern("^[0-9]{8,15}$")]],
+      role: [EClientRole.CLIENT],
     });
   }
 
@@ -271,8 +282,10 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
         // Forzar la actualización de todos los controles
         this.clientForm.updateValueAndValidity();
 
-        // Inicializar días disponibles si estamos en modo edición
+        // Inicializar rol y días disponibles si estamos en modo edición
         if (this.isEdit()) {
+          this.initialRole = this.clientData.role || EClientRole.CLIENT;
+          this.clientForm.get("role")?.setValue(this.initialRole);
           this.currentAvailableDays = (this.clientData as any).availableDays || 0;
           this.availableDaysControl.setValue(this.currentAvailableDays);
         }
@@ -304,6 +317,28 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
 
   get canEditTarget(): boolean {
     return this.canEditSelectedClient();
+  }
+
+  get isAdminActor(): boolean {
+    return Boolean(this.store.selectSnapshot(AuthState.isAdmin));
+  }
+
+  get isOwnAccount(): boolean {
+    const actorId = this.store.selectSnapshot(AuthState.userId);
+    const targetId = this.clientData?._id || this.id();
+    return Boolean(actorId && targetId && actorId.trim() === targetId.trim());
+  }
+
+  get showRoleSection(): boolean {
+    return this.isEdit() && this.isAdminActor;
+  }
+
+  get canEditRole(): boolean {
+    return this.showRoleSection && !isAdminRole(this.initialRole) && !this.isOwnAccount;
+  }
+
+  get currentRoleLabel(): string {
+    return getRoleLabel(this.initialRole);
   }
 
   private canEditSelectedClient(): boolean {
@@ -341,7 +376,7 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
       };
 
       if (this.isEdit()) {
-        if (!this.selectedPlan._id || !this.selectedPlan) {
+        if (!this.selectedPlan || !this.selectedPlan._id) {
           this.snackbar.showError("Error", "El plan seleccionado no es válido");
           return;
         }
@@ -349,21 +384,44 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
         // En modo edición, excluir password e identifier del userInfo ya que están deshabilitados
         const { password, identifier, ...editUserInfo } = userInfo;
 
-        this.store.dispatch(new UpdateClient(this.id(), editUserInfo));
-        this.actions
-          .pipe(ofActionSuccessful(UpdateClient), takeUntil(this._destroyed))
-          .subscribe(() => {
-            if (this.selectedPlan) {
-              this.store.dispatch(new AssignPlanToUser(this.selectedPlan._id, this.id()));
-              this.actions
-                .pipe(ofActionSuccessful(AssignPlanToUser), takeUntil(this._destroyed))
-                .subscribe(() => {
-                  this.snackbar.showSuccess("Exito", "Cliente actualizado con correctamente");
-                  this.clientForm.reset();
-                  this.router.navigate(["/clientes"]);
-                });
-            }
+        const selectedRole = this.clientForm.get("role")?.value;
+        const isEditableRoleOption =
+          selectedRole === EClientRole.CLIENT || selectedRole === EClientRole.TRAINER;
+        const roleToSend: EClientRole | undefined =
+          this.canEditRole && isEditableRoleOption && selectedRole !== this.initialRole
+            ? selectedRole
+            : undefined;
+
+        if (roleToSend !== undefined) {
+          const contentMessage =
+            roleToSend === EClientRole.TRAINER
+              ? "¿Estás seguro de que deseas asignar el rol de Entrenador a esta cuenta? Esta persona podrá ingresar al panel y gestionar clientes. El cambio tendrá efecto cuando vuelva a iniciar sesión o cuando se renueve su sesión."
+              : "¿Estás seguro de que deseas cambiar el rol de esta cuenta a Cliente? Perderá el acceso al panel de administración. El cambio tendrá efecto cuando vuelva a iniciar sesión o cuando se renueve su sesión.";
+
+          const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+            width: "500px",
+            data: {
+              title: "Confirmar cambio de rol",
+              contentMessage,
+              type: DialogType.CONFIRM_CHANGE,
+            },
           });
+
+          const confirmSub = dialogRef.componentInstance.confirm.subscribe((confirmed: boolean) => {
+            confirmSub.unsubscribe();
+            if (!confirmed) {
+              return;
+            }
+            this.submitClientUpdate(editUserInfo, roleToSend);
+          });
+          dialogRef
+            .afterClosed()
+            .pipe(take(1), takeUntil(this._destroyed))
+            .subscribe(() => confirmSub.unsubscribe());
+          return;
+        }
+
+        this.submitClientUpdate(editUserInfo, undefined);
       } else {
         if (!this.selectedPlan) {
           this.snackbar.showError("Error", "El plan seleccionado no es válido");
@@ -395,6 +453,44 @@ export class ClientFormComponent implements OnDestroy, OnInit, OnChanges {
         }
       }
     }
+  }
+
+  private submitClientUpdate(editUserInfo: any, roleToSend?: EClientRole): void {
+    const cancelSuccess$ = new Subject<void>();
+
+    this.actions
+      .pipe(ofActionSuccessful(UpdateClient), take(1), takeUntil(cancelSuccess$), takeUntil(this._destroyed))
+      .subscribe(() => {
+        if (roleToSend !== undefined) {
+          this.initialRole = roleToSend;
+        }
+        if (this.selectedPlan) {
+          this.store.dispatch(new AssignPlanToUser(this.selectedPlan._id, this.id()));
+          this.actions
+            .pipe(ofActionSuccessful(AssignPlanToUser), take(1), takeUntil(this._destroyed))
+            .subscribe(() => {
+              this.snackbar.showSuccess("Exito", "Cliente actualizado con correctamente");
+              this.clientForm.reset();
+              this.router.navigate(["/clientes"]);
+            });
+        }
+      });
+
+    this.store
+      .dispatch(new UpdateClient(this.id(), editUserInfo, roleToSend))
+      .pipe(take(1), takeUntil(this._destroyed))
+      .subscribe({
+        error: (error) => {
+          cancelSuccess$.next();
+          cancelSuccess$.complete();
+          if (roleToSend !== undefined) {
+            this.clientForm.get("role")?.setValue(this.initialRole);
+          }
+          const message =
+            error?.error?.message || "No se pudo actualizar el cliente. Intenta nuevamente.";
+          this.snackbar.showError("Error", message);
+        },
+      });
   }
 
   private proceedWithRegistration(userInfo: any): void {

@@ -1,7 +1,8 @@
-import { Component, OnDestroy, OnInit } from "@angular/core";
+import { Component, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { MatPaginator, PageEvent } from "@angular/material/paginator";
 import { Router } from "@angular/router";
+import { EClientRole } from "@core/enums/client-role.enum";
 import {
   AddAvailableDays,
   DeleteClient,
@@ -44,6 +45,8 @@ import { firstValueFrom } from "rxjs";
   styleUrl: "./client-page.component.css",
 })
 export class ClientPageComponent implements OnInit, OnDestroy {
+  @ViewChild(MatPaginator) paginator?: MatPaginator;
+
   clients!: Observable<Client[] | null>;
   loading!: Observable<boolean | null>;
   total!: Observable<number | null>;
@@ -102,7 +105,7 @@ export class ClientPageComponent implements OnInit, OnDestroy {
       withoutPlan: false,
       disabled: false,
       overdue: false,
-      role: "User",
+      role: EClientRole.CLIENT,
     };
     this.store.dispatch(new GetClients(this.filterValues));
 
@@ -155,17 +158,36 @@ export class ClientPageComponent implements OnInit, OnDestroy {
       searchQ: this.currentSearchQuery,
     };
 
+    if (this.paginator) {
+      this.paginator.pageIndex = 0;
+    }
+
     this.store.dispatch(new GetClients(this.filterValues));
   }
 
-  onFilterChange(filters: { withoutPlan: boolean; disabled: boolean; overdue: boolean }): void {
+  onFilterChange(filters: {
+    withoutPlan: boolean;
+    disabled: boolean;
+    overdue: boolean;
+    role?: EClientRole;
+  }): void {
+    const role =
+      this.isAdmin && filters.role === EClientRole.TRAINER
+        ? EClientRole.TRAINER
+        : EClientRole.CLIENT;
+
     this.filterValues = {
       ...this.filterValues,
       page: 1,
       withoutPlan: filters.withoutPlan,
       disabled: filters.disabled,
       overdue: this.isAdmin ? filters.overdue : false,
+      role,
     };
+
+    if (this.paginator) {
+      this.paginator.pageIndex = 0;
+    }
 
     this.store.dispatch(new GetClients(this.filterValues));
   }
@@ -174,6 +196,7 @@ export class ClientPageComponent implements OnInit, OnDestroy {
     let withoutPlan = false;
     let disabled = false;
     let overdue = false;
+    let role = EClientRole.CLIENT;
 
     if (selectedValue === "disabled") {
       disabled = true;
@@ -181,6 +204,8 @@ export class ClientPageComponent implements OnInit, OnDestroy {
       withoutPlan = true;
     } else if (selectedValue === "overdue" && this.isAdmin) {
       overdue = true;
+    } else if (selectedValue === "trainers" && this.isAdmin) {
+      role = EClientRole.TRAINER;
     }
 
     this.filterValues = {
@@ -189,7 +214,12 @@ export class ClientPageComponent implements OnInit, OnDestroy {
       withoutPlan,
       disabled,
       overdue,
+      role,
     };
+
+    if (this.paginator) {
+      this.paginator.pageIndex = 0;
+    }
 
     this.store.dispatch(new GetClients(this.filterValues));
   }

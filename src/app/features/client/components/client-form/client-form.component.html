@@ -37,6 +37,33 @@
           una letra minúscula, un número y un caracter especial.
         </span>
       </div>
+
+      @if (showRoleSection) {
+        @if (canEditRole) {
+          <div data-testid="client-role-field">
+            <mat-form-field appearance="outline" class="w-full">
+              <mat-label>Rol</mat-label>
+              <mat-select formControlName="role">
+                @for (roleOption of roleOptions; track roleOption.value) {
+                  <mat-option [value]="roleOption.value">{{
+                    roleOption.viewValue
+                  }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        } @else {
+          <div
+            data-testid="client-role-readonly"
+            class="flex flex-col justify-center rounded-lg border border-gray-200 bg-gray-50 px-4 py-3"
+          >
+            <span class="text-xs font-medium text-gray-500">Rol</span>
+            <span class="text-base font-semibold text-gray-800">{{
+              currentRoleLabel
+            }}</span>
+          </div>
+        }
+      }
     </div>
   </div>
 

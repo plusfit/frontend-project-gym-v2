@@ -13,6 +13,7 @@ import {
 import { AuthService } from "@features/auth/services/auth.service";
 import { AuthState } from "@features/auth/state/auth.state";
 import { ClientService } from "@features/client/services/client.service";
+import { GetClients } from "@features/client/state/clients.actions";
 import { ClientsState } from "@features/client/state/clients.state";
 import { ExerciseService } from "@features/exercises/services/exercise.service";
 import { PlansService } from "@features/plans/services/plan.service";
@@ -36,6 +37,7 @@ describe("ClientPageComponent role-based payment and staff management controls",
   let dialogSpy: jasmine.SpyObj<MatDialog>;
   let snackbarSpy: jasmine.SpyObj<SnackBarService>;
   let routerSpy: jasmine.SpyObj<Router>;
+  let dispatchSpy: jasmine.Spy;
 
   const adminToken = createTestJwt({ _id: "admin-1", role: EClientRole.ADMIN });
   const trainerToken = createTestJwt({ _id: "trainer-self", role: EClientRole.TRAINER });
@@ -114,7 +116,7 @@ describe("ClientPageComponent role-based payment and staff management controls",
 
     store = TestBed.inject(Store);
     overlayContainer = TestBed.inject(OverlayContainer);
-    spyOn(store, "dispatch").and.returnValue(EMPTY);
+    dispatchSpy = spyOn(store, "dispatch").and.returnValue(EMPTY);
   });
 
   afterEach(() => {
@@ -267,5 +269,62 @@ describe("ClientPageComponent role-based payment and staff management controls",
     expect(adminViewingTrainerActions).toContain("Editar");
     expect(adminViewingTrainerActions).toContain("Deshabilitar");
     expect(adminViewingTrainerActions).toContain("Borrar");
+  });
+
+  it("shows Entrenadores filter only to Admin, keeps User as default, and preserves Trainer role on search and pagination", () => {
+    renderPage(adminToken);
+
+    const initialAction = dispatchSpy.calls.mostRecent().args[0] as GetClients;
+    expect(initialAction).toEqual(jasmine.any(GetClients));
+    expect(initialAction.payload.role).toBe(EClientRole.CLIENT);
+
+    const adminFilterOptions = openFilterOptions();
+    expect(adminFilterOptions).toContain("Entrenadores");
+
+    // Select Entrenadores option from rendered dropdown
+    const trainerOption = Array.from(
+      overlayContainer.getContainerElement().querySelectorAll("mat-option"),
+    ).find((el) => el.textContent?.trim() === "Entrenadores") as HTMLElement | undefined;
+    expect(trainerOption).toBeDefined();
+
+    dispatchSpy.calls.reset();
+    trainerOption?.click();
+    fixture.detectChanges();
+
+    const trainerFilterAction = dispatchSpy.calls.mostRecent().args[0] as GetClients;
+    expect(trainerFilterAction.payload.role).toBe(EClientRole.TRAINER);
+    expect(trainerFilterAction.payload.page).toBe(1);
+
+    // Search preserves role=Trainer
+    dispatchSpy.calls.reset();
+    component.onSearch({ searchQ: "Carlos" });
+    const searchAction = dispatchSpy.calls.mostRecent().args[0] as GetClients;
+    expect(searchAction.payload.role).toBe(EClientRole.TRAINER);
+    expect(searchAction.payload.searchQ).toBe("Carlos");
+    expect(searchAction.payload.page).toBe(1);
+
+    // Pagination preserves role=Trainer and searchQ
+    dispatchSpy.calls.reset();
+    component.paginate({ pageIndex: 1, pageSize: 10, length: 20 });
+    const pageAction = dispatchSpy.calls.mostRecent().args[0] as GetClients;
+    expect(pageAction.payload.role).toBe(EClientRole.TRAINER);
+    expect(pageAction.payload.page).toBe(2);
+    expect(pageAction.payload.searchQ).toBe("Carlos");
+
+    // Admin can open Edit on a Trainer row from the list
+    routerSpy.navigate.calls.reset();
+    component.editClient("trainer-2");
+    expect(routerSpy.navigate).toHaveBeenCalledWith(["/clientes/trainer-2"]);
+
+    // Trainer does NOT see Entrenadores filter and cannot force role=Trainer
+    overlayContainer.getContainerElement().innerHTML = "";
+    renderPage(trainerToken);
+    const trainerFilterOptions = openFilterOptions();
+    expect(trainerFilterOptions).not.toContain("Entrenadores");
+
+    dispatchSpy.calls.reset();
+    component.filterControl.setValue("trainers");
+    const blockedTrainerAction = dispatchSpy.calls.mostRecent().args[0] as GetClients;
+    expect(blockedTrainerAction.payload.role).toBe(EClientRole.CLIENT);
   });
 });

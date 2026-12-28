@@ -172,11 +172,15 @@ export class ClientsState {
   ): Observable<ClientApiResponse> {
     ctx.patchState({ loading: true, clients: [], error: null });
 
-    const { page, pageSize, searchQ, withoutPlan, disabled, overdue } = payload;
+    const { page, pageSize, searchQ, withoutPlan, disabled, overdue, role: payloadRole } = payload;
 
     const nameFilter = searchQ ?? '';
     const emailFilter = searchQ ?? '';
-    const role = EClientRole.CLIENT;
+    const isAdmin = Boolean(this.store.selectSnapshot(AuthState.isAdmin));
+    const role =
+      isAdmin && payloadRole === EClientRole.TRAINER
+        ? EClientRole.TRAINER
+        : EClientRole.CLIENT;
     const CIFilter = searchQ ?? '';
     const withoutPlanFilter = withoutPlan ?? false;
     const disabledFilter = disabled ?? false;
@@ -367,13 +371,15 @@ export class ClientsState {
     ctx: StateContext<ClientsStateModel>,
     action: UpdateClient,
   ): Observable<ClientApiResponse> {
-    const { id, payload } = action;
+    const { id, payload, role } = action;
     ctx.patchState({ loading: true, error: null });
-    return this.clientService.updateClient(id, payload).pipe(
+    return this.clientService.updateClient(id, payload, role).pipe(
       tap((response: ClientApiResponse) => {
-        const clients = ctx.getState().clients || [];
+        const state = ctx.getState();
+        const clients = state.clients || [];
         const mappedClient: Client = {
           _id: response.data._id,
+          role: response.data.role,
           name: response.data.name,
           phone: response.data.phone,
           address: response.data.address,
@@ -392,13 +398,21 @@ export class ClientsState {
             response.data.historyofPathologicalLesions,
         };
         const updatedClients = clients.map((client) =>
-          client._id === payload._id ? mappedClient : client,
+          client._id === id ? { ...client, ...mappedClient } : client,
         );
-        ctx.patchState({ clients: updatedClients, loading: false });
+        const updatedSelectedClient =
+          state.selectedClient?._id === id
+            ? { ...state.selectedClient, role: response.data.role ?? state.selectedClient.role }
+            : state.selectedClient;
+        ctx.patchState({
+          clients: updatedClients,
+          selectedClient: updatedSelectedClient,
+          loading: false,
+        });
       }),
       catchError((error) => {
         ctx.patchState({ error, loading: false });
-        return throwError(error);
+        return throwError(() => error);
       }),
     );
   }

@@ -3,6 +3,7 @@ import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { EClientRole } from '@core/enums/client-role.enum';
 
 interface ValueSelect {
   value: string;
@@ -27,20 +28,33 @@ export class FilterSelectComponent {
   @Input() placeholder!: string;
   @Input() value!: string;
   @Input() showOverdue = true;
+  @Input() showTrainers = false;
 
-  @Output() filterChange = new EventEmitter<{ withoutPlan: boolean, disabled: boolean, overdue: boolean }>();
+  @Output() filterChange = new EventEmitter<{
+    withoutPlan: boolean;
+    disabled: boolean;
+    overdue: boolean;
+    role: EClientRole;
+  }>();
 
   private readonly allFilters: ValueSelect[] = [
     { value: 'all', viewValue: 'Todos' },
     { value: 'withoutPlan', viewValue: 'Sin Plan' },
     { value: 'disabled', viewValue: 'Deshabilitados' },
     { value: 'overdue', viewValue: 'Atrasados' },
+    { value: 'trainers', viewValue: 'Entrenadores' },
   ];
 
   get filters(): ValueSelect[] {
-    return this.showOverdue
-      ? this.allFilters
-      : this.allFilters.filter((filter) => filter.value !== 'overdue');
+    return this.allFilters.filter((filter) => {
+      if (filter.value === 'overdue' && !this.showOverdue) {
+        return false;
+      }
+      if (filter.value === 'trainers' && !this.showTrainers) {
+        return false;
+      }
+      return true;
+    });
   }
 
   onFilterChange(event: any): void {
@@ -48,15 +62,18 @@ export class FilterSelectComponent {
     let withoutPlan = false;
     let disabled = false;
     let overdue = false;
+    let role = EClientRole.CLIENT;
 
     if (selected === 'disabled') {
       disabled = true;
     } else if (selected === 'withoutPlan') {
       withoutPlan = true;
-    } else if (selected === 'overdue') {
+    } else if (selected === 'overdue' && this.showOverdue) {
       overdue = true;
+    } else if (selected === 'trainers' && this.showTrainers) {
+      role = EClientRole.TRAINER;
     }
 
-    this.filterChange.emit({ withoutPlan, disabled, overdue });
+    this.filterChange.emit({ withoutPlan, disabled, overdue, role });
   }
 }
