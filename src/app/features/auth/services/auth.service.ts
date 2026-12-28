@@ -12,6 +12,7 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword as signInForDelete,
   deleteUser,
+  signOut,
   User,
 } from "@angular/fire/auth";
 import { RefreshTokenPayload } from "@core/interfaces/refresh-token.interface";
@@ -37,6 +38,10 @@ export class AuthService {
   loginFirebase(authCredentials: AuthCredentials): any {
     const { identifier, password } = authCredentials;
     return from(signInWithEmailAndPassword(this._auth, identifier, password));
+  }
+
+  logoutFirebase(): Promise<void> {
+    return signOut(this._auth).catch(() => undefined);
   }
 
   login(token: string, recaptchaToken?: string): Observable<AuthResponse> {

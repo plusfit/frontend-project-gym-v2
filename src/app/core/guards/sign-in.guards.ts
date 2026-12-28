@@ -1,26 +1,43 @@
-import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
-import { UtilsService } from '@core/services/utils.service';
-import { AuthState } from '@features/auth/state/auth.state';
-import { Store } from '@ngxs/store';
+import { inject } from "@angular/core";
+import { CanActivateFn, Router } from "@angular/router";
+import { SnackBarService } from "@core/services/snackbar.service";
+import { UtilsService } from "@core/services/utils.service";
+import {
+  ADMIN_ACCESS_DENIED_MESSAGE,
+  ADMIN_ACCESS_DENIED_TITLE,
+} from "@core/utilities/jwt-role.helper";
+import { Logout } from "@features/auth/state/auth.actions";
+import { AuthState } from "@features/auth/state/auth.state";
+import { Store } from "@ngxs/store";
 
 /**
- * A guard that checks if the user is authenticated before allowing access to a route.
- * @returns A boolean indicating whether the user is authenticated or not.
+ * Guard that verifies the user is authenticated AND has a valid panel role
+ * (Admin or Trainer) before allowing access to protected dashboard routes.
  */
 export const signInGuard: CanActivateFn = () => {
   const router = inject(Router);
   const store = inject(Store);
   const utils = inject(UtilsService);
+  const snackBar = inject(SnackBarService);
 
-  const isAuthenticated = store.selectSnapshot(AuthState.isAuthenticated);
-
-  if (isAuthenticated) {
+  const canAccessPanel = store.selectSnapshot(AuthState.canAccessPanel);
+  if (canAccessPanel) {
     return true;
-  } else {
-    utils.isBrowser
-      ? router.navigate(['auth/login'])
-      : router.navigate(['loading']);
-    return false;
   }
+
+  const rawAccessToken = store.selectSnapshot(AuthState.accessToken);
+  const rawRefreshToken = store.selectSnapshot(AuthState.refreshToken);
+  const hasInvalidSession = Boolean(rawAccessToken || rawRefreshToken);
+
+  if (hasInvalidSession) {
+    store.dispatch(new Logout());
+    if (utils.isBrowser) {
+      snackBar.showError(ADMIN_ACCESS_DENIED_TITLE, ADMIN_ACCESS_DENIED_MESSAGE);
+    }
+  }
+
+  utils.isBrowser
+    ? router.navigate(["/auth/login"])
+    : router.navigate(["loading"]);
+  return false;
 };

@@ -85,10 +85,14 @@ export class ClientService {
     });
   }
 
-  updateClient(id: string, client: Client): Observable<any> {
-    return this.http.patch<any>(`${environment.api}/clients/${id}`, {
+  updateClient(id: string, client: Client, role?: EClientRole): Observable<any> {
+    const body: { userInfo: Client; role?: EClientRole } = {
       userInfo: client,
-    });
+    };
+    if (role !== undefined) {
+      body.role = role;
+    }
+    return this.http.patch<any>(`${environment.api}/clients/${id}`, body);
   }
 
   deleteClient(id: string): Observable<any> {

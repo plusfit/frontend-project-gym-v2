@@ -1,9 +1,11 @@
-import { fakeAsync, tick } from "@angular/core/testing";
+import { TestBed, fakeAsync, tick } from "@angular/core/testing";
+import { AuthState } from "@features/auth/state/auth.state";
 import { Store } from "@ngxs/store";
 import { of, throwError } from "rxjs";
 import { EClientRole } from "../../../../core/enums/client-role.enum";
 import { ClientService } from "../../../client/services/client.service";
 import { SendBulkMessage } from "../../actions/bulk-notifications.actions";
+import { NotificationService } from "../../services/notification.service";
 import { BulkNotificationsState } from "../../state/bulk-notifications.state";
 import { BulkSendComponent } from "./bulk-send.component";
 
@@ -31,6 +33,7 @@ describe("BulkSendComponent", () => {
         clients: unknown[] = [ANA, BETO],
         skipped = SKIPPED,
         batchInFlight: unknown = null,
+        isAdmin = true,
     ) {
         const clientService = jasmine.createSpyObj("ClientService", ["getClientsByName"]);
         clientService.getClientsByName.and.returnValue(
@@ -39,7 +42,10 @@ describe("BulkSendComponent", () => {
 
         const store = jasmine.createSpyObj("Store", ["dispatch", "select", "selectSnapshot"]);
         store.dispatch.and.returnValue(of(undefined));
-        store.selectSnapshot.and.returnValue(batchInFlight);
+        store.selectSnapshot.and.callFake((selector: unknown) => {
+            if (selector === AuthState.isAdmin) return isAdmin;
+            return batchInFlight;
+        });
         store.select.and.callFake((selector: unknown) => {
             if (selector === BulkNotificationsState.getSkipped) return of(skipped);
             if (selector === BulkNotificationsState.getRequested) return of(2);
@@ -195,6 +201,69 @@ describe("BulkSendComponent", () => {
 
             expect(clientService.getClientsByName).toHaveBeenCalledTimes(1);
         }));
+        it("ignores overdue filter in TypeScript for Trainer and sends overdue=false", () => {
+            const { component, clientService } = setup([ANA, BETO], SKIPPED, null, false);
+
+            component.applyFilters({ overdue: true });
+
+            expect(component.filters.overdue).toBeFalse();
+            const args = clientService.getClientsByName.calls.mostRecent().args;
+            expect(args[8]).toBeFalse();
+        });
+    });
+
+    describe("rendered role-based filter visibility", () => {
+        async function renderWithRole(isAdmin: boolean) {
+            const clientService = jasmine.createSpyObj("ClientService", ["getClientsByName"]);
+            clientService.getClientsByName.and.returnValue(
+                of({ success: true, data: { data: [ANA], total: 1 } }),
+            );
+            const store = jasmine.createSpyObj("Store", ["dispatch", "select", "selectSnapshot"]);
+            store.dispatch.and.returnValue(of(undefined));
+            store.selectSnapshot.and.callFake((selector: unknown) =>
+                selector === AuthState.isAdmin ? isAdmin : null,
+            );
+            store.select.and.returnValue(of(null));
+            const notificationService = jasmine.createSpyObj("NotificationService", [
+                "sendTestMessage",
+            ]);
+
+            TestBed.resetTestingModule();
+            await TestBed.configureTestingModule({
+                imports: [BulkSendComponent],
+                providers: [
+                    { provide: ClientService, useValue: clientService },
+                    { provide: Store, useValue: store },
+                    { provide: NotificationService, useValue: notificationService },
+                ],
+            }).compileComponents();
+
+            const fixture = TestBed.createComponent(BulkSendComponent);
+            fixture.detectChanges();
+            return fixture;
+        }
+
+        it("renders the 'Atrasados' overdue filter chip in the DOM for Admin", async () => {
+            const fixture = await renderWithRole(true);
+            const chips = Array.from(
+                fixture.nativeElement.querySelectorAll(".filter-chip"),
+            ).map((el: any) => el.textContent.trim());
+
+            expect(chips).toContain("Atrasados");
+            expect(chips).toContain("Sin plan");
+            expect(chips).toContain("Deshabilitados");
+        });
+
+        it("does not render the 'Atrasados' overdue filter chip in the DOM for Trainer", async () => {
+            const fixture = await renderWithRole(false);
+            const chips = Array.from(
+                fixture.nativeElement.querySelectorAll(".filter-chip"),
+            ).map((el: any) => el.textContent.trim());
+
+            expect(chips).not.toContain("Atrasados");
+            expect(chips).toContain("Sin plan");
+            expect(chips).toContain("Deshabilitados");
+        });
     });
 
     describe("presenting the candidates", () => {

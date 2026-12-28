@@ -11,7 +11,7 @@ import { SnackBarService } from '@core/services/snackbar.service';
 import { passwordValidator } from '@core/validators/password.validator';
 import { Register } from '@features/auth/state/auth.actions';
 import { AuthState } from '@features/auth/state/auth.state';
-import { Actions, ofActionSuccessful, Store } from '@ngxs/store';
+import { Store } from '@ngxs/store';
 import { BtnDirective } from '@shared/directives/btn/btn.directive';
 import { InputDirective } from '@shared/directives/btn/input.directive';
 import { ConditionalTextPipe } from '@shared/pipes/conditional-text.pipe';
@@ -47,7 +47,6 @@ export class RegisterFormComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private router: Router,
     private store: Store,
-    private actions: Actions,
     private snackbar: SnackBarService,
   ) {}
 
@@ -73,12 +72,19 @@ export class RegisterFormComponent implements OnInit, OnDestroy {
    */
   register(): void {
     if (this.registerForm.valid) {
-      this.store.dispatch(new Register(this.registerForm.value));
-      this.actions
-        .pipe(ofActionSuccessful(Register), takeUntil(this.destroy))
-        .subscribe(() => {
-          this.router.navigate(['/']);
-          this.snackbar.showSuccess('Éxito!', 'Bienvenido');
+      this.store
+        .dispatch(new Register(this.registerForm.value))
+        .pipe(takeUntil(this.destroy))
+        .subscribe({
+          next: () => {
+            if (this.store.selectSnapshot(AuthState.canAccessPanel)) {
+              this.router.navigate(['/']);
+              this.snackbar.showSuccess('Éxito!', 'Bienvenido');
+            }
+          },
+          error: () => {
+            // Registration is restricted on the admin panel; error feedback is handled in AuthState
+          },
         });
     }
   }

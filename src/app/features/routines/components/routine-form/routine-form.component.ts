@@ -29,6 +29,12 @@ import {
 } from '@features/routines/interfaces/routine.interface';
 import { RoutineState } from '@features/routines/state/routine.state';
 import { SnackBarService } from '@core/services/snackbar.service';
+import {
+  SECTION_ACCESS_DENIED_MESSAGE,
+  SECTION_ACCESS_DENIED_TITLE,
+  canEditAccount,
+} from '@core/utilities/jwt-role.helper';
+import { AuthState } from '@features/auth/state/auth.state';
 import { AddSubroutineDialogComponent } from '@features/routines/components/add-subrutine-dialog/add-subrutine-dialog.component';
 import {
   ClearSubRoutines,
@@ -122,7 +128,7 @@ export class RoutineFormComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     this.loading$ = this.store.select(SubRoutinesState.isLoading);
-    if (!this.id.length && this.idClient) {
+    if (!this.id.length && this.idClient && this.canEditClientRoutine) {
       this.store.dispatch(new RoutineClient()).subscribe(
         () => {
           this.routine = this.store.selectSnapshot(
@@ -191,7 +197,28 @@ export class RoutineFormComponent implements OnInit, OnDestroy, OnChanges {
     return this.routineForm.get('isGeneral')?.value;
   }
 
+  get canEditClientRoutine(): boolean {
+    if (!this.pathClient || !this.idClient) {
+      return true;
+    }
+    const actorRole = this.store.selectSnapshot(AuthState.userRole);
+    const actorId = this.store.selectSnapshot(AuthState.userId);
+    const selectedClient = this.store.selectSnapshot(ClientsState.getSelectedClient) as
+      | { _id?: string; role?: string }
+      | undefined;
+    const targetId = selectedClient?._id || this.idClient;
+    return canEditAccount(actorRole, selectedClient?.role, actorId, targetId);
+  }
+
   openAddSubRoutinesDialog(): void {
+    if (!this.canEditClientRoutine) {
+      this.snackBarService.showError(
+        SECTION_ACCESS_DENIED_TITLE,
+        SECTION_ACCESS_DENIED_MESSAGE,
+      );
+      return;
+    }
+
     const dialogRef = this.dialog.open(AddSubroutineDialogComponent, {
       width: '40rem',
     });
@@ -208,6 +235,14 @@ export class RoutineFormComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   save(): void {
+    if (!this.canEditClientRoutine) {
+      this.snackBarService.showError(
+        SECTION_ACCESS_DENIED_TITLE,
+        SECTION_ACCESS_DENIED_MESSAGE,
+      );
+      return;
+    }
+
     if (this.routineForm.invalid) {
       this.routineForm.markAllAsTouched();
       return;

@@ -1,6 +1,12 @@
 <!-- eslint-disable @angular-eslint/template/interactive-supports-focus -->
-<div class="border-t border-t-neutral-700 pt-6 cursor-pointer md:block" [ngClass]="{ 'hidden': isMenuOpen(), 'inline-block': !isMenuOpen() }"
+<div class="border-t border-t-neutral-700 pt-4 cursor-pointer md:block space-y-3" [ngClass]="{ 'hidden': isMenuOpen(), 'inline-block': !isMenuOpen() }"
 >
+  @if (roleLabel$ | async; as roleLabel) {
+    <div class="flex items-center space-x-2 px-3 py-1.5 rounded bg-white/10 text-white/90 text-xs font-medium">
+      <i class="ph-shield-check text-base"></i>
+      <span data-testid="user-role-label">{{ roleLabel }}</span>
+    </div>
+  }
   <div
     class="flex items-center justify-between bg-primary-500 text-white rounded-sm p-4 w-full space-x-4 hover:bg-primary-600 transition-colors"
     aria-label="Cerrar sesión"
