@@ -14,10 +14,16 @@
     </a>
   </div>
   <div
-    class="hidden md:block"
-    [ngClass]="{ hidden: isMenuOpen(), block: !isMenuOpen() }"
+    [class.hidden]="isMenuOpen()"
   >
     <div class="flex flex-col space-y-2 flex-1 overflow-y-auto">
+      <a
+        routerLink="/"
+        class="nav-item cursor-pointer md:!hidden"
+      >
+        <i class="ph-house-light text-white text-xl"></i>
+        <span>Inicio</span>
+      </a>
       <a
         routerLink="clientes"
         routerLinkActive="nav-item-selected"
@@ -68,6 +74,7 @@
         <span> Planes</span>
       </a>
 
+      @if (canViewFinances()) {
       <a
         routerLink="/pagos"
         routerLinkActive="nav-item-selected"
@@ -76,6 +83,7 @@
         <i class="ph-currency-dollar-simple text-white text-xl"></i>
         <span> Pagos</span>
       </a>
+      }
 
       <a
         routerLink="/notificaciones"

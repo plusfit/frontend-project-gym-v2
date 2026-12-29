@@ -1,3 +1,4 @@
+import { financeAccess } from "@core/guards/finance.guard";
 import { AsyncPipe } from "@angular/common";
 import { Component, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
@@ -29,6 +30,7 @@ import { environment } from "../../../../../environments/environment";
   templateUrl: "./plans-page.component.html",
 })
 export class PlansPageComponent implements OnInit, OnDestroy {
+  readonly canViewFinances = financeAccess();
   plans!: Observable<Plan[] | null>;
   loading!: Observable<boolean | null>;
   total!: Observable<number | null>;

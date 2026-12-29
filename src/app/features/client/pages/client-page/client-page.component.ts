@@ -1,7 +1,8 @@
+import { financeAccess } from "@core/guards/finance.guard";
 import { Component, OnDestroy, OnInit } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { MatPaginator, PageEvent } from "@angular/material/paginator";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import {
   AddAvailableDays,
   DeleteClient,
@@ -37,6 +38,7 @@ import { firstValueFrom } from "rxjs";
   styleUrl: "./client-page.component.css",
 })
 export class ClientPageComponent implements OnInit, OnDestroy {
+  readonly canViewFinances = financeAccess();
   clients!: Observable<Client[] | null>;
   loading!: Observable<boolean | null>;
   total!: Observable<number | null>;
@@ -60,6 +62,7 @@ export class ClientPageComponent implements OnInit, OnDestroy {
     private store: Store,
     private actions: Actions,
     private router: Router,
+    private route: ActivatedRoute,
     private dialog: MatDialog,
     private snackbar: SnackBarService,
   ) { }
@@ -68,13 +71,15 @@ export class ClientPageComponent implements OnInit, OnDestroy {
     this.clients = this.store.select(ClientsState.getClients);
     this.loading = this.store.select(ClientsState.isLoading);
     this.total = this.store.select(ClientsState.getTotal);
+    const overdue = this.route.snapshot.queryParamMap.get("overdue") === "true";
+    if (overdue) this.filterControl.setValue("overdue", { emitEvent: false });
     this.filterValues = {
       page: 1,
       pageSize: this.pageSize,
       searchQ: "",
       withoutPlan: false,
       disabled: false,
-      overdue: false,
+      overdue,
       role: "User",
     };
     this.store.dispatch(new GetClients(this.filterValues));
@@ -180,6 +185,7 @@ export class ClientPageComponent implements OnInit, OnDestroy {
   }
 
   addPayment(client: any): void {
+    if (!this.canViewFinances()) return;
     const dialogRef = this.dialog.open(AddPaymentDialogComponent, {
       width: "500px",
       data: {

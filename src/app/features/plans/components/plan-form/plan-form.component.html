@@ -47,6 +47,7 @@
               ></app-input>
             </div>
 
+            @if (canViewFinances()) {
             <div class="h-[80px]">
               <app-input
                 [control]="getControl('price')"
@@ -58,6 +59,7 @@
                 class="w-full"
               ></app-input>
             </div>
+            }
 
             <div class="h-[80px]">
               <app-input

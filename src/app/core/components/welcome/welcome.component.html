@@ -1,84 +1,262 @@
-<div class="bg-gray-50 text-gray-800 min-h-screen flex flex-col pt-0">
-  <!-- Encabezado -->
-  <header
-    class="bg-gradient-to-br from-blue-600 to-blue-800 text-white py-10 px-6 text-center"
-  >
-    <h1 class="text-4xl md:text-5xl font-extrabold tracking-wide">
-      Panel de Administración
-      <br />
-      <span class="text-gray-200">Gestión eficiente del gimnasio</span>
-    </h1>
-    <p class="mt-4 text-lg">
-      Administra clientes, clases y entrenadores fácilmente.
-    </p>
-  </header>
-
-  <!-- Contenido Principal -->
-  <main class="py-12 px-6 space-y-16 flex-grow">
-    <!-- Accesos Rápidos -->
-    <section>
-      <h2 class="text-2xl font-semibold text-center mb-8">Accesos Rápidos</h2>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <a
-          class="bg-white shadow-md flex items-center justify-center p-6 rounded-lg hover:shadow-lg transition"
-          routerLink="clientes"
-        >
-          <div class="text-blue-600 text-3xl mr-4">
-            <i class="ph-clipboard-text text-blue-600 text-3xl"></i>
+<header>
+  <i class="ph-chart-bar"></i>
+  <h1>Resumen del gimnasio</h1>
+  <div class="filters">
+    <div>
+      <label
+        >Desde<input
+          type="date"
+          [(ngModel)]="from"
+          min="2000-01-01"
+          max="9998-12-31"
+      /></label>
+      <label
+        >Hasta<input
+          type="date"
+          [(ngModel)]="to"
+          min="2000-01-01"
+          max="9998-12-31"
+      /></label>
+      <button class="apply" (click)="apply(from, to)">Aplicar</button>
+    </div>
+    <div>
+      <button (click)="move(-1)" [disabled]="period === '2000-01'">
+        ‹ Mes anterior
+      </button>
+      <button (click)="reload(today)">Este mes</button>
+      <button (click)="move(1)" [disabled]="period === '9998-12'">
+        Mes siguiente ›
+      </button>
+      <input
+        aria-label="Elegir mes"
+        type="month"
+        min="2000-01"
+        max="9998-12"
+        #month
+        [value]="fullMonth ? period : ''"
+        (change)="reload(month.value)"
+      />
+    </div>
+    @if (error) {
+      <div role="alert">{{ error }}</div>
+    }
+  </div>
+</header>
+@if (state | async; as view) {
+  @if (view.data; as d) {
+    <div class="cards" [class.nonfinancial]="!canViewFinances() || !d.income">
+      <article>
+        <i class="ph-users"></i>
+        <div>
+          <strong>{{ format(d.active) }}</strong
+          >Clientes activos <a routerLink="/clientes">Ver clientes →</a>
+        </div>
+      </article>
+      <article>
+        <i class="ph-clipboard-text"></i>
+        <div>
+          <strong>{{ format(d.assigned) }}</strong
+          >Con rutina asignada <small>{{ d.assignedPct }} % del total</small>
+        </div>
+      </article>
+      @if (canViewFinances() && d.income) {
+        <article>
+          <i class="ph-currency-dollar"></i>
+          <div>
+            <strong>$ {{ format(d.current) }}</strong
+            >{{ d.fullMonth ? "Ingresos del mes" : "Ingresos del período" }}
+            @if (d.change !== null) {
+              <small [class.loss]="d.change < 0" [class.gain]="d.change > 0"
+                >{{ d.change > 0 ? "↑ " : "" }}{{ format(d.change) }} % vs.
+                {{ d.previous }}</small
+              >
+            } @else {
+              <small>{{
+                d.fullMonth
+                  ? "Sin ingresos en " + d.previous
+                  : "Total del rango"
+              }}</small>
+            }
           </div>
-          <span class="text-lg font-medium">Gestión de Clientes</span>
-        </a>
-        <a
-          class="bg-white shadow-md flex items-center justify-center p-6 rounded-lg hover:shadow-lg transition"
-          routerLink="horarios"
-        >
-          <div class="text-blue-600 text-3xl mr-4">
-            <i class="ph-calendar text-blue-600 text-3xl"></i>
+        </article>
+      }
+      <article>
+        <i class="ph-warning"></i>
+        <div>
+          <strong>{{ format(d.overdue) }}</strong
+          >Clientes con atraso
+          <a
+            class="loss"
+            routerLink="/clientes"
+            [queryParams]="{ overdue: true }"
+            >Ver clientes →</a
+          >
+        </div>
+      </article>
+    </div>
+    <div class="charts" [class.nonfinancial]="!canViewFinances() || !d.income">
+      @if (canViewFinances() && d.income) {
+        <section>
+          <h2>
+            <i class="ph-chart-bar"></i
+            >{{ d.daily ? "Ingresos diarios" : "Ingresos mensuales" }}
+            <span>UYU</span>
+            @if (d.fullMonth) {
+              <select
+                #range
+                aria-label="Período de ingresos"
+                (change)="reload(period, +range.value)"
+              >
+                @for (n of [3, 6, 12]; track n) {
+                  <option [value]="n" [selected]="n === months">
+                    Últimos {{ n }} meses
+                  </option>
+                }
+              </select>
+            }
+          </h2>
+          <div class="plot">
+            @for (tick of d.ticks; track $index) {
+              <div class="gridline" [style.top.%]="$index * 25">
+                <span>$ {{ tick }}</span>
+              </div>
+            }
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="fillIncome" x2="0" y2="1">
+                  <stop stop-color="#009fff" stop-opacity=".7" />
+                  <stop offset="1" stop-color="#007aff" stop-opacity=".08" />
+                </linearGradient>
+              </defs>
+              <polygon
+                [attr.points]="
+                  d.points.length > 1 ? '0,100 ' + d.line + ' 100,100' : ''
+                "
+                fill="url(#fillIncome)"
+              />
+              <polyline
+                [attr.points]="d.line"
+                fill="none"
+                stroke="var(--line)"
+                stroke-width="3.5"
+                vector-effect="non-scaling-stroke"
+              />
+            </svg>
+            @for (p of d.points; track p.period) {
+              <span
+                class="dot"
+                tabindex="0"
+                [class.end]="$last"
+                [style.left.%]="p.x"
+                [style.top.%]="p.y"
+                [attr.aria-label]="p.period + ', $ ' + format(p.amount)"
+              >
+                <b>$ {{ format(p.amount) }}</b>
+              </span>
+              <span
+                class="month"
+                [class.sparse]="
+                  !showLabel($index, d.points.length, d.daily ? 7 : 11)
+                "
+                [class.dense]="!showLabel($index, d.points.length, 4)"
+                [class.narrow]="!showLabel($index, d.points.length, 2)"
+                [style.left.%]="p.x"
+                >{{ p.label }}</span
+              >
+            }
           </div>
-          <span class="text-lg font-medium">Gestión de Horarios</span>
-        </a>
-        <a
-          class="bg-white shadow-md flex items-center justify-center p-6 rounded-lg hover:shadow-lg transition"
-          routerLink="planes"
-        >
-          <div class="text-blue-600 text-3xl mr-4">
-            <i class="ph-user-focus text-blue-600 text-3xl"></i>
+        </section>
+      }
+      <section>
+        <h2><i class="ph-chart-pie"></i>Asignación de rutinas</h2>
+        <div class="distribution">
+          <div
+            class="ring"
+            [style.--pct]="d.assignedPct + '%'"
+            [class.empty]="!d.active"
+          >
+            <div>
+              <strong>{{ format(d.active) }}</strong
+              >clientes activos
+            </div>
           </div>
-          <span class="text-lg font-medium">Gestión de Planes</span>
-        </a>
-      </div>
-    </section>
-
-    <!-- Estadísticas Resumidas -->
-    <section>
-      <h2 class="text-2xl font-semibold text-center mb-8">
-        Resumen de Actividad
-      </h2>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
-        <div class="bg-white shadow-md rounded-lg p-6 text-center">
-          <h3 class="text-lg font-bold text-gray-700">Clientes Activos</h3>
-          <p class="text-3xl font-semibold text-blue-600">
-            {{ activeClientsCount | async }}
+          <div class="legend">
+            <p>
+              <em></em>Con rutina <b>{{ format(d.assigned) }}</b>
+            </p>
+            <small>{{ d.assignedPct }} %</small>
+            <p>
+              <em></em>Sin rutina <b>{{ format(d.active - d.assigned) }}</b>
+            </p>
+            <small>{{ d.active ? 100 - d.assignedPct : 0 }} %</small>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="bottom">
+      <section>
+        <h2><i class="ph-barbell"></i>Rutinas más asignadas</h2>
+        @for (r of d.routines; track $index) {
+          <div class="rank">
+            <span [title]="r.name">{{ r.name }}</span>
+            <div>
+              <div
+                [style.width.%]="(100 * r.count) / d.routines[0].count"
+              ></div>
+            </div>
+            <b>{{ format(r.count) }}</b>
+          </div>
+        } @empty {
+          <p>Sin rutinas asignadas actualmente.</p>
+        }
+      </section>
+      <section>
+        <h2>
+          <i class="ph-sign-in"></i
+          >{{ d.fullMonth ? "Accesos del mes" : "Accesos del período" }}
+        </h2>
+        <div class="attempts">
+          <strong>{{ format(d.attempts) }}</strong> intentos de acceso
+        </div>
+        @if (d.attempts) {
+          <div class="bar"><div [style.width.%]="d.allowedPct"></div></div>
+        }
+        <div class="access">
+          <p>
+            <em></em>Permitidos
+            <b>{{ format(d.allowed) }} ({{ d.allowedPct }} %)</b>
+          </p>
+          <p>
+            <em></em>Rechazados
+            <b
+              >{{ format(d.denied) }} ({{
+                d.attempts ? 100 - d.allowedPct : 0
+              }}
+              %)</b
+            >
           </p>
         </div>
-        <div class="bg-white shadow-md rounded-lg p-6 text-center">
-          <h3 class="text-lg font-bold text-gray-700">Clases Programadas</h3>
-          <p class="text-3xl font-semibold text-blue-600">45</p>
-        </div>
-        <div class="bg-white shadow-md rounded-lg p-6 text-center">
-          <h3 class="text-lg font-bold text-gray-700">
-            Entrenadores Disponibles
-          </h3>
-          <p class="text-3xl font-semibold text-blue-600">8</p>
-        </div>
-      </div>
+        <a
+          routerLink="/historial-accesos"
+          [queryParams]="{ startDate: start, endDate: end }"
+          >Ver historial →</a
+        >
+      </section>
+    </div>
+    <small
+      >Clientes, atrasos y rutinas al día de hoy. El rango se aplica a
+      {{ canViewFinances() && d.income ? "ingresos y accesos" : "accesos" }}.</small
+    >
+  } @else if (view.error) {
+    <section role="alert">
+      No se pudo cargar el resumen.
+      <button (click)="apply(start, end)">Reintentar</button>
     </section>
-  </main>
-
-  <footer class="py-4 bg-gray-900 text-center text-white">
-    <p class="text-sm">
-      &copy; {{ getYear() }} | Powered by
-      <span class="font-semibold">G3ek Tech</span>
-    </p>
-  </footer>
-</div>
+  } @else {
+    <section role="status">Cargando resumen…</section>
+  }
+}

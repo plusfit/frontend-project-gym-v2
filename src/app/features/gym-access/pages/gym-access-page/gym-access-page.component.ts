@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import { MatSnackBar } from "@angular/material/snack-bar";
@@ -59,12 +59,26 @@ export class GymAccessPageComponent implements OnInit, OnDestroy {
     private loadingOverlayService: LoadingOverlayService,
     private snackbarService: SnackBarService,
     private router: Router,
+    private route: ActivatedRoute,
     private store: Store,
   ) {}
 
   ngOnInit(): void {
     // Initialize default filter to today's date
-    this.initializeTodayFilter();
+    const period = this.route.snapshot.queryParamMap.get("period");
+    const start = this.route.snapshot.queryParamMap.get("startDate");
+    const end = this.route.snapshot.queryParamMap.get("endDate");
+    const date = /^\d{4}-\d{2}-\d{2}$/;
+    if (start && end && date.test(start) && date.test(end) && start <= end) {
+      this.filters.startDate = start;
+      this.filters.endDate = end;
+    } else if (period && /^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
+      const [year, month] = period.split("-").map(Number);
+      this.filters.startDate = period + "-01";
+      this.filters.endDate = period + "-" + new Date(year, month, 0).getDate();
+    } else {
+      this.initializeTodayFilter();
+    }
 
     // Comprehensive authentication debugging
     const authState = this.store.selectSnapshot((state) => state.auth);

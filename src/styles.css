@@ -3,6 +3,28 @@
 @import url("https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap");
 @import url("https://unpkg.com/phosphor-icons@1.4.2/src/css/icons.css");
 
+:root {
+  --primary-100: 102 175 227;
+  --primary-200: 51 148 218;
+  --primary-300: 28 152 237;
+  --primary-400: 26 138 224;
+  --primary-500: 25 118 210;
+  --primary-600: 21 101 192;
+
+  --neutral-50: 255 255 255;
+  --neutral-100: 252 252 253;
+  --neutral-200: 248 250 252;
+  --neutral-300: 238 242 246;
+  --neutral-400: 227 232 239;
+  --neutral-500: 205 213 223;
+  --neutral-600: 154 164 178;
+  --neutral-700: 105 117 134;
+  --neutral-800: 75 85 101;
+  --neutral-900: 53 46 14;
+  --neutral-1000: 42 41 41;
+  --neutral-1100: 18 25 38;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -861,4 +883,22 @@ div.mat-mdc-paginator-container {
 .auth-btn-ghost:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.35);
+}
+
+/* Separación entre los filtros y la tabla en ambos temas. */
+.filtered-results.bg-white {
+  background: transparent !important;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.filtered-results > :is(:first-child, .overflow-hidden) {
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  background-color: white;
+}
+
+.filtered-results > :first-child {
+  margin-bottom: 1rem;
 }

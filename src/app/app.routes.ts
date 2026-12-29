@@ -1,3 +1,4 @@
+import { financeGuard } from "@core/guards/finance.guard";
 import { Routes } from "@angular/router";
 import { DashboardLayoutComponent } from "@core/components/dashboard-layout/dashboard-layout.component";
 import { authGuard } from "@core/guards/auth.guards";
@@ -97,11 +98,12 @@ export const routes: Routes = [
         component: PlansPageComponent,
       },
       {
-        path: "planes/:id",
+        path: "planes/crear",
+        canActivate: [financeGuard],
         component: AddEditPlanComponent,
       },
       {
-        path: "planes/crear",
+        path: "planes/:id",
         component: AddEditPlanComponent,
       },
       {
@@ -110,6 +112,7 @@ export const routes: Routes = [
       },
       {
         path: "pagos",
+        canActivate: [financeGuard],
         component: PaymentsPageComponent,
       },
       {

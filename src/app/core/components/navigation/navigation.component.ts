@@ -1,3 +1,4 @@
+import { financeAccess } from "@core/guards/finance.guard";
 import { NgClass } from "@angular/common";
 import { Component, input, InputSignal } from "@angular/core";
 import { RouterLink } from "@angular/router";
@@ -10,6 +11,7 @@ import { RouterLink } from "@angular/router";
   styleUrl: "./navigation.component.css",
 })
 export class NavigationComponent {
+  readonly canViewFinances = financeAccess();
   isMenuOpen: InputSignal<boolean> = input<boolean>(false);
 
   appName = "+Fit";

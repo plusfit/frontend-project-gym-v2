@@ -12,7 +12,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MAT_SLIDE_TOGGLE_DEFAULT_OPTIONS, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { SnackBarService } from '@core/services/snackbar.service';
 import {
@@ -34,6 +34,10 @@ import { DisableDayConfirmDialogComponent, DisableDayDialogResult } from '../dis
 @Component({
   selector: 'app-calendar-schedule',
   standalone: true,
+  providers: [
+    // El estado del calendario actualiza el switch una vez confirmado el cambio.
+    { provide: MAT_SLIDE_TOGGLE_DEFAULT_OPTIONS, useValue: { disableToggleValue: true } },
+  ],
   imports: [
     CardScheduleComponent,
     AsyncPipe,

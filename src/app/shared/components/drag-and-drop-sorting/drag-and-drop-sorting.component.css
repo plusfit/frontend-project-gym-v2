@@ -1,10 +1,10 @@
 .example-list {
   width: 100%;
   max-width: 600px;
-  border: solid 1px #ddd;
+  border: solid 1px var(--sorting-border, #ddd);
   min-height: 60px;
   display: block;
-  background: #f9f9f9;
+  background: var(--sorting-list, #f9f9f9);
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -12,22 +12,22 @@
 
 .example-box {
   padding: 16px 12px;
-  border-bottom: solid 1px #ddd;
+  border-bottom: solid 1px var(--sorting-border, #ddd);
   font-weight: 550;
-  color: #333;
+  color: var(--sorting-text, #333);
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
   box-sizing: border-box;
   cursor: move;
-  background: #fff;
+  background: var(--sorting-row, #fff);
   font-size: 16px;
   transition: background 0.3s, transform 0.3s, box-shadow 0.3s;
 }
 
 .example-box:hover {
-  background: #f1f1f1;
+  background: var(--sorting-hover, #f1f1f1);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
@@ -60,9 +60,9 @@
 
 .no-elements {
   text-align: center;
-  color: #888;
+  color: var(--sorting-text, #888);
   padding: 16px;
   font-size: 14px;
-  background-color: #fff;
+  background-color: var(--sorting-row, #fff);
 }
 

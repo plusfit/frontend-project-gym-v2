@@ -95,6 +95,17 @@
     font-size: 0.75rem;
 }
 
+:host-context(html[data-theme="dark"]) .whatsapp-csv-entry {
+    border-color: rgba(72, 174, 218, 0.35);
+    background: linear-gradient(135deg, #0b3f78 0%, #085f8d 58%, #00818b 100%);
+    box-shadow: 0 14px 35px rgba(0, 0, 0, 0.24);
+}
+
+:host-context(html[data-theme="dark"]) .whatsapp-csv-entry__eyebrow,
+:host-context(html[data-theme="dark"]) #whatsapp-csv-entry-title {
+    color: #f1f5f9;
+}
+
 @media (max-width: 768px) {
     .whatsapp-csv-entry {
         grid-template-columns: 1fr;
