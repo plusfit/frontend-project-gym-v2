@@ -587,3 +587,83 @@ html[data-theme="dark"] :is(.mat-mdc-tab, .mat-mdc-tab-link).mdc-tab--active:not
 html[data-theme="dark"] .mat-mdc-tab.mdc-tab--active .mdc-tab-indicator__content--underline {
   border-color: #52dcff !important;
 }
+
+/* Notificaciones: el texto ya es blanco en modo oscuro, así que las superficies claras deben oscurecerse. */
+html[data-theme="dark"] :is(app-campaign-list-page, app-campaign-create-page, app-campaign-detail-page) {
+  & :is(
+    .sheet, .action-bar, .campaign-card, .queue-item, .template-text, .mode-option, .filter-chip,
+    .search-field, .recipient-table, .feedback-panel, .token-button, .retry-button,
+    .campaign-button--primary, .campaign-button--ghost, .campaign-button--danger
+  ) {
+    background: rgb(var(--neutral-50));
+    border-color: rgb(var(--neutral-500));
+  }
+
+  /* Los estilos del componente son más específicos en los campos y el avatar. */
+  & :is(.form-field input, .form-field select, .message-field textarea) {
+    background: rgb(var(--neutral-100)) !important;
+  }
+
+  & .recipient-avatar {
+    background: rgb(var(--neutral-400)) !important;
+  }
+
+  & :is(
+    .pill, .step-number, .step-help code, .picker-count--empty, .recipient-table-head,
+    .campaign-card--closed, .queue-item--sent, .queue-item--removed, .closed-note, .progress,
+    .action-submit:disabled
+  ) {
+    background: rgb(var(--neutral-300));
+  }
+
+  & :is(
+    .mode-option, .filter-chip, .token-button, .retry-button, .action-cancel, .recipient-list li,
+    .campaign-button--primary, .campaign-button--ghost, .campaign-button--danger, .campaign-button--icon
+  ):hover:not(:disabled) {
+    background: rgb(var(--neutral-400));
+  }
+
+  & .sheet-section + .sheet-section {
+    border-color: rgb(var(--neutral-400));
+  }
+
+  & :is(.pill--reason, .step-number) {
+    background: #233f76;
+  }
+
+  & .pill--auto {
+    background: #4a2f7a;
+  }
+
+  & :is(.pill--open, .pill--sent, .pill--paid, .mode-option.on, .filter-chip.on, .picker-count:not(.picker-count--empty)) {
+    background: #115444;
+  }
+
+  & :is(.pill--pending, .pill--warning, .queue-warning) {
+    background: #593e16;
+  }
+
+  & .recipient-list li.unreachable {
+    background: #593e16 !important;
+  }
+
+  & .pill--disabled {
+    background: #682e3b;
+  }
+
+  & .recipient-list li.checked {
+    background: #0d3d37;
+  }
+
+  & .chat-mock {
+    background: #0b141a;
+  }
+
+  & .chat-bubble {
+    background: #005c4b;
+  }
+
+  & .queue-item--active {
+    border-color: #22d3ee;
+  }
+}
