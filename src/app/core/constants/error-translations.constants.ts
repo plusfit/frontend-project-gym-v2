@@ -98,7 +98,11 @@ export const ERROR_TRANSLATIONS = {
   'Insufficient permissions': 'Permisos insuficientes',
   'Role not found': 'Rol no encontrado',
   'Invalid role': 'Rol inválido',
-  'Cannot modify own permissions': 'No se pueden modificar los propios permisos'
+  'Cannot modify own permissions': 'No se pueden modificar los propios permisos',
+
+  // Messages the backend already sends in Spanish. Kept last so partial matches above win.
+  'No se puede cambiar el nombre del premio porque tiene canjes asociados. Deshabilítalo y crea un premio nuevo.':
+    'No se puede cambiar el nombre del premio porque tiene canjes asociados. Deshabilítalo y crea un premio nuevo.'
 } as const;
 
 /**
