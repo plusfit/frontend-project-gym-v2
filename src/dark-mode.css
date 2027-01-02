@@ -589,7 +589,7 @@ html[data-theme="dark"] .mat-mdc-tab.mdc-tab--active .mdc-tab-indicator__content
 }
 
 /* Notificaciones: el texto ya es blanco en modo oscuro, así que las superficies claras deben oscurecerse. */
-html[data-theme="dark"] :is(app-campaign-list-page, app-campaign-create-page, app-campaign-detail-page) {
+html[data-theme="dark"] :is(app-campaign-list-page, app-campaign-create-page, app-campaign-detail-page, app-notification-page, app-whatsapp-bulk-page) {
   & :is(
     .sheet, .action-bar, .campaign-card, .queue-item, .template-text, .mode-option, .filter-chip,
     .search-field, .recipient-table, .feedback-panel, .token-button, .retry-button,
@@ -652,7 +652,7 @@ html[data-theme="dark"] :is(app-campaign-list-page, app-campaign-create-page, ap
   }
 
   & .recipient-list li.checked {
-    background: #0d3d37;
+    background: #0d3d37 !important;
   }
 
   & .chat-mock {
@@ -665,5 +665,76 @@ html[data-theme="dark"] :is(app-campaign-list-page, app-campaign-create-page, ap
 
   & .queue-item--active {
     border-color: #22d3ee;
+  }
+}
+
+/* Cola de notificaciones sueltas. */
+html[data-theme="dark"] app-notification-page {
+  & .queue-button--ghost {
+    background: rgb(var(--neutral-50));
+    border-color: rgb(var(--neutral-500));
+  }
+
+  & :is(.queue-button--ghost, .queue-button--icon):hover {
+    background: rgb(var(--neutral-400));
+  }
+
+  & .bg-pink-100 {
+    background: #6b2450;
+  }
+}
+
+/* Envío masivo: !important donde el componente gana por especificidad. El QR queda sobre blanco para poder escanearlo. */
+html[data-theme="dark"] app-whatsapp-bulk-page {
+  & .page-body {
+    background: rgb(var(--neutral-100));
+  }
+
+  & :is(.status-card, .page-panel, .summary div, .test-send-row, .test-send-controls input, .test-button, .progress-container, .step-actions .secondary) {
+    background: rgb(var(--neutral-50)) !important;
+    border-color: rgb(var(--neutral-500));
+  }
+
+  & :is(.steps li:not(.active, .done), .selected-count.none, .summary-icon, .progress-bar, .step-actions .primary:disabled) {
+    background: rgb(var(--neutral-300)) !important;
+  }
+
+  & :is(.test-button, .step-actions .secondary, .disconnect-session-button):hover:not(:disabled) {
+    background: rgb(var(--neutral-400)) !important;
+  }
+
+  & :is(.steps li.active, .status-card.pending, .status-card.disconnected, .status-indicator.pending, .status-badge) {
+    background: #233f76 !important;
+  }
+
+  & :is(
+    .steps li.done, .status-card.connected, .status-indicator.connected, .selection-summary,
+    .selected-count:not(.none), .summary div.reachable, .status-badge[data-status="completed"]
+  ) {
+    background: #115444 !important;
+  }
+
+  & :is(.warning-box, .inline-alert) {
+    background: #593e16;
+  }
+
+  & :is(
+    .status-card.error, .status-indicator.error, .status-indicator.disconnected, .error-banner,
+    .error-message, .disconnect-btn, .status-badge[data-status="failed"]
+  ) {
+    background: #682e3b !important;
+  }
+
+  & .step-actions .primary:not(:disabled) {
+    background: #047857;
+  }
+
+  & .progress-fill {
+    background: #10b981;
+  }
+
+  & .chat-bubble::after {
+    border-top-color: #005c4b;
+    border-left-color: #005c4b;
   }
 }
