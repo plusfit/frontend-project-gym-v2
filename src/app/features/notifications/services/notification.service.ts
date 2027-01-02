@@ -3,7 +3,9 @@ import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 import { map } from "rxjs/operators";
 import { environment } from "../../../../environments/environment";
-import { NotificationReason, NotificationStatus } from "../enums/notifications.enum";
+import { NotificationStatus } from "../enums/notifications.enum";
+import { PageNotification } from "../interface/filters.notifications.interface";
+import { ClientLastContact, NotificationData } from "../interface/notifications.interface";
 import { ApiEnvelope, BulkSendResponse, BulkStatusResponse, BulkUploadResponse, TestSendResponse } from "../interface/bulk-status.interface";
 import { WhatsAppStatusApiResponse, WhatsAppStatusResponse } from "../interface/whatsapp-status.interface";
 
@@ -22,30 +24,55 @@ export class NotificationService {
         return this.http.get<any>(`${environment.api}/notifications/${id}`);
     }
 
-    getNotificationsByFilters(
-        page: number,
-        limit: number,
-        searchQ?: string,
-        status?: NotificationStatus | "",
-        reason?: NotificationReason,
-    ): Observable<any> {
-        let params = new HttpParams().set("page", page.toString()).set("limit", limit.toString());
+    /** Paginated list with the work-queue filters; empty values are not sent. */
+    getNotificationsByFilters(filters: PageNotification): Observable<any> {
+        let params = new HttpParams()
+            .set("page", filters.page.toString())
+            .set("limit", filters.pageSize.toString());
 
-        if (searchQ) {
-            params = params.set("searchQ", searchQ);
-        }
-
-        if (status) {
-            params = params.set("status", status);
-        }
-
-        if (reason) {
-            params = params.set("reason", reason);
+        const optional: Array<[string, string | undefined]> = [
+            ["searchQ", filters.searchQ],
+            ["status", filters.status],
+            ["reason", filters.reason],
+            ["sentBy", filters.sentBy],
+            ["from", filters.from],
+            ["to", filters.to],
+        ];
+        for (const [key, value] of optional) {
+            if (value) params = params.set(key, value);
         }
 
         return this.http.get<any>(`${environment.api}/notifications`, {
             params,
         });
+    }
+
+    /** Records that staff sent the message. Idempotent on the backend. */
+    markSent(id: string): Observable<NotificationData> {
+        return this.http
+            .post<NotificationData | ApiEnvelope<NotificationData>>(
+                `${environment.api}/notifications/${id}/mark-sent`,
+                {},
+            )
+            .pipe(map((response) => unwrapEnvelope(response)));
+    }
+
+    /** Reverts a send within the undo window; the backend answers 409 after it. */
+    undoSent(id: string): Observable<NotificationData> {
+        return this.http
+            .post<NotificationData | ApiEnvelope<NotificationData>>(
+                `${environment.api}/notifications/${id}/undo-sent`,
+                {},
+            )
+            .pipe(map((response) => unwrapEnvelope(response)));
+    }
+
+    getClientLastContact(clientId: string): Observable<ClientLastContact | null> {
+        return this.http
+            .get<ClientLastContact | ApiEnvelope<ClientLastContact | null> | null>(
+                `${environment.api}/clients/${clientId}/last-contact`,
+            )
+            .pipe(map((response) => unwrapEnvelope(response) ?? null));
     }
 
     updateNotificationStatus(id: string, status: NotificationStatus): Observable<any> {
@@ -115,4 +142,15 @@ export class NotificationService {
             {},
         );
     }
+}
+
+/**
+ * The API wraps most payloads in { success, data }; accept both the wrapped and
+ * the bare shape so the admin does not depend on which one an endpoint uses.
+ */
+function unwrapEnvelope<T>(response: T | ApiEnvelope<T> | null): T {
+    if (response && typeof response === "object" && "success" in response && "data" in response) {
+        return (response as ApiEnvelope<T>).data;
+    }
+    return response as T;
 }

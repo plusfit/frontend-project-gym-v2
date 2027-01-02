@@ -1,14 +1,19 @@
 import { Injectable } from "@angular/core";
 import { SnackBarService } from "@core/services/snackbar.service";
 import { Action, Selector, State, StateContext } from "@ngxs/store";
-import { catchError, map, tap, throwError } from "rxjs";
-import { NotificationData } from "../interface/notifications.interface";
+import { HttpErrorResponse } from "@angular/common/http";
+import { EMPTY, catchError, tap, throwError } from "rxjs";
+import { NotificationStatus } from "../enums/notifications.enum";
+import { ClientLastContact, NotificationData, NotificationSummary } from "../interface/notifications.interface";
 import { NotificationService } from "../services/notification.service";
 import {
     GetNotifications,
     GetNotificationById,
     UpdateNotificationStatus,
     DeleteNotification,
+    MarkNotificationSent,
+    UndoNotificationSent,
+    GetClientLastContact,
 } from "./notifications.actions";
 import { NotificationsStateModel } from "./notifications.model";
 
@@ -23,6 +28,10 @@ import { NotificationsStateModel } from "./notifications.model";
         currentPage: 0,
         pageSize: 0,
         pageCount: 0,
+        summary: null,
+        undoExpiredIds: [],
+        clientLastContact: null,
+        clientLastContactLoading: false,
     },
 })
 @Injectable({
@@ -49,6 +58,26 @@ export class NotificationsState {
         return state.selectedNotification ?? {};
     }
 
+    @Selector()
+    static getSummary(state: NotificationsStateModel): NotificationSummary | null {
+        return state.summary ?? null;
+    }
+
+    @Selector()
+    static getUndoExpiredIds(state: NotificationsStateModel): string[] {
+        return state.undoExpiredIds ?? [];
+    }
+
+    @Selector()
+    static getClientLastContact(state: NotificationsStateModel): ClientLastContact | null {
+        return state.clientLastContact ?? null;
+    }
+
+    @Selector()
+    static isClientLastContactLoading(state: NotificationsStateModel): boolean {
+        return state.clientLastContactLoading ?? false;
+    }
+
     constructor(
         private notificationService: NotificationService,
         private snackbar: SnackBarService,
@@ -59,11 +88,10 @@ export class NotificationsState {
         ctx: StateContext<NotificationsStateModel>,
         action: GetNotifications,
     ) {
-        ctx.patchState({ loading: true });
-        const { page, pageSize, searchQ, status } = action.payload;
+        ctx.patchState({ loading: true, page: action.payload });
 
         return this.notificationService
-            .getNotificationsByFilters(page, pageSize, searchQ, status)
+            .getNotificationsByFilters(action.payload)
             .pipe(
                 tap((response) => {
                     ctx.patchState({
@@ -71,6 +99,8 @@ export class NotificationsState {
                         total: response.data.total,
                         currentPage: response.data.page,
                         pageSize: response.data.limit,
+                        summary: response.data.summary ?? response.summary ?? null,
+                        undoExpiredIds: [],
                         loading: false,
                     });
                 }),
@@ -171,5 +201,110 @@ export class NotificationsState {
                 return throwError(() => error);
             }),
         );
+    }
+
+    @Action(MarkNotificationSent)
+    markNotificationSent(
+        ctx: StateContext<NotificationsStateModel>,
+        action: MarkNotificationSent,
+    ) {
+        return this.notificationService.markSent(action.id).pipe(
+            tap((updated) => this.applyUpdate(ctx, action.id, updated)),
+            catchError((error) => {
+                ctx.patchState({ error });
+                this.snackbar.showError(
+                    "Error",
+                    "No se pudo registrar el envío. Inténtalo de nuevo.",
+                );
+                return throwError(() => error);
+            }),
+        );
+    }
+
+    @Action(UndoNotificationSent)
+    undoNotificationSent(
+        ctx: StateContext<NotificationsStateModel>,
+        action: UndoNotificationSent,
+    ) {
+        return this.notificationService.undoSent(action.id).pipe(
+            tap((updated) => {
+                this.applyUpdate(ctx, action.id, updated);
+                this.snackbar.showSuccess("Envío deshecho", "La notificación volvió a pendientes");
+            }),
+            catchError((error) => {
+                if (error instanceof HttpErrorResponse && error.status === 409) {
+                    // The window closed on the server: the send stands, so only hide the action.
+                    const expired = ctx.getState().undoExpiredIds ?? [];
+                    ctx.patchState({ undoExpiredIds: [...expired, action.id] });
+                    this.snackbar.showError(
+                        "No se puede deshacer",
+                        "Pasaron más de 10 minutos desde el envío.",
+                    );
+                    return EMPTY;
+                }
+                ctx.patchState({ error });
+                this.snackbar.showError("Error", "No se pudo deshacer el envío. Inténtalo de nuevo.");
+                return throwError(() => error);
+            }),
+        );
+    }
+
+    @Action(GetClientLastContact)
+    getClientLastContact(
+        ctx: StateContext<NotificationsStateModel>,
+        action: GetClientLastContact,
+    ) {
+        ctx.patchState({ clientLastContact: null, clientLastContactLoading: true });
+
+        return this.notificationService.getClientLastContact(action.clientId).pipe(
+            tap((lastContact) => {
+                ctx.patchState({ clientLastContact: lastContact, clientLastContactLoading: false });
+            }),
+            catchError((error) => {
+                // Secondary info on the profile: degrade to "no data" instead of a blocking error.
+                ctx.patchState({ clientLastContact: null, clientLastContactLoading: false, error });
+                return EMPTY;
+            }),
+        );
+    }
+
+    /**
+     * Replaces one item with the backend's copy and keeps the summary in step,
+     * without refetching, so the queue does not jump while staff works through it.
+     */
+    private applyUpdate(
+        ctx: StateContext<NotificationsStateModel>,
+        id: string,
+        updated: NotificationData,
+    ): void {
+        const state = ctx.getState();
+        const previous = state.notifications?.find((item) => item._id === id);
+        const notifications = state.notifications?.map((item) => {
+            if (item._id !== id) return item;
+            return {
+                ...item,
+                ...updated,
+                // The mutation response may not populate the client nor carry the list-only field.
+                clientId:
+                    typeof updated?.clientId === "object" && updated.clientId
+                        ? updated.clientId
+                        : item.clientId,
+                clientLastContact: item.clientLastContact,
+            };
+        });
+
+        const wasSent = previous?.status === NotificationStatus.COMPLETED;
+        const isSentNow = updated?.status === NotificationStatus.COMPLETED;
+        let summary = state.summary ?? null;
+        if (summary && previous && wasSent !== isSentNow) {
+            const delta = isSentNow ? 1 : -1;
+            summary = {
+                ...summary,
+                sent: Math.max(0, summary.sent + delta),
+                pending: Math.max(0, summary.pending - delta),
+            };
+        }
+
+        ctx.patchState({ notifications, summary });
     }
 }

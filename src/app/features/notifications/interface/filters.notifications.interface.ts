@@ -11,4 +11,11 @@ export interface PageNotification {
     pageSize: number;
     searchQ?: string;
     status?: NotificationStatus | "";
+    reason?: NotificationReason | "";
+    /** Staff user id that sent the notification. */
+    sentBy?: string;
+    /** ISO date. Applies to sentAt for sent items and createdAt for pending ones. */
+    from?: string;
+    /** ISO date. Applies to sentAt for sent items and createdAt for pending ones. */
+    to?: string;
 }

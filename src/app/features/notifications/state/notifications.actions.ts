@@ -23,3 +23,20 @@ export class DeleteNotification {
     static readonly type = "[Notification] DeleteNotification";
     constructor(public readonly id: string) { }
 }
+
+/** Staff sent the WhatsApp message from their phone: record who and when. */
+export class MarkNotificationSent {
+    static readonly type = "[Notification] MarkNotificationSent";
+    constructor(public readonly id: string) { }
+}
+
+/** Revert a send within the backend's undo window. */
+export class UndoNotificationSent {
+    static readonly type = "[Notification] UndoNotificationSent";
+    constructor(public readonly id: string) { }
+}
+
+export class GetClientLastContact {
+    static readonly type = "[Notification] GetClientLastContact";
+    constructor(public readonly clientId: string) { }
+}

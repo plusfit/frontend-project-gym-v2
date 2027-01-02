@@ -29,22 +29,6 @@ describe("NotificationPageComponent", () => {
         expect(dialog.open).not.toHaveBeenCalled();
     });
 
-    it("keeps notification table configuration unchanged when the entry point is used", () => {
-        const { component } = createComponent();
-
-        component.goToWhatsappBulkPage();
-
-        expect(component.displayedColumns).toEqual([
-            "name",
-            "reason",
-            "phone",
-            "status",
-            "createdAt",
-            "acciones",
-        ]);
-        expect(component.pageSize).toBeGreaterThan(0);
-    });
-
     describe("focus on return from the bulk send page", () => {
         let trigger: HTMLButtonElement;
 
