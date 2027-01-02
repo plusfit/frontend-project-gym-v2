@@ -185,7 +185,7 @@ describe("ClientPageComponent role-based payment and staff management controls",
     expect(userRowActions).toContain("Borrar");
   });
 
-  it("hides payment column, add-payment menu item, and overdue filter in DOM for Trainer", () => {
+  it("hides payment column and add-payment menu item but offers the overdue filter to Trainer", () => {
     renderPage(trainerToken);
 
     const headerTexts = Array.from(
@@ -194,7 +194,7 @@ describe("ClientPageComponent role-based payment and staff management controls",
     expect(headerTexts).not.toContain("estado de pago");
 
     const filterOptions = openFilterOptions();
-    expect(filterOptions).not.toContain("Atrasados");
+    expect(filterOptions).toContain("Atrasados");
     expect(filterOptions).toContain("Todos");
     expect(filterOptions).toContain("Sin Plan");
     expect(filterOptions).toContain("Deshabilitados");
@@ -213,6 +213,46 @@ describe("ClientPageComponent role-based payment and staff management controls",
       SECTION_ACCESS_DENIED_TITLE,
       SECTION_ACCESS_DENIED_MESSAGE,
     );
+  });
+
+  for (const [role, token] of [
+    ["Admin", adminToken],
+    ["Trainer", trainerToken],
+  ]) {
+    it(`opens the list filtered by overdue from the Inicio link for ${role}`, () => {
+      const route = TestBed.inject(ActivatedRoute);
+      (route.snapshot as any).queryParamMap = convertToParamMap({ overdue: "true" });
+      renderPage(token);
+
+      const action = dispatchSpy.calls.mostRecent().args[0] as GetClients;
+      expect(action.payload.overdue).toBeTrue();
+      expect(component.filterControl.value).toBe("overdue");
+    });
+
+    it(`filters by overdue from the filter and keeps it on search and pagination for ${role}`, () => {
+      renderPage(token);
+      dispatchSpy.calls.reset();
+      openFilterOptions();
+      const option = Array.from(
+        overlayContainer.getContainerElement().querySelectorAll("mat-option"),
+      ).find((el) => el.textContent?.trim() === "Atrasados") as HTMLElement;
+      option.click();
+      fixture.detectChanges();
+      component.onSearch({ searchQ: "ana" });
+      component.paginate({ pageIndex: 1, pageSize: 8, length: 20 });
+
+      const payloads = dispatchSpy.calls.allArgs().map(([action]) => action.payload);
+      expect(payloads.length).toBeGreaterThanOrEqual(3);
+      expect(payloads.every((payload) => payload.overdue === true)).toBeTrue();
+    });
+  }
+
+  it("keeps the clients CSV export available to Trainer", async () => {
+    renderPage(trainerToken);
+
+    expect(fixture.nativeElement.textContent).toContain("Generar CSV");
+    await component.generateCsv();
+    expect(dialogSpy.open).toHaveBeenCalledTimes(1);
   });
 
   it("allows Trainer to edit own account (but not disable or delete) and blocks all mutations on other Trainer and Admin rows", () => {

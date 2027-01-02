@@ -132,6 +132,10 @@ describe('Filtros y permisos del resumen', () => {
     expect(element.querySelector('.plot')).toBeNull();
     expect(element.querySelectorAll('article').length).toBe(3);
     expect(element.textContent).not.toContain('Ingresos');
+    expect(element.textContent).toContain('Clientes con atraso');
+    expect(element.querySelector('a.loss')?.getAttribute('href')).toBe(
+      '/clientes?overdue=true',
+    );
     component.apply('2025-12-31', '2025-12-31');
     expect(load).toHaveBeenCalledWith('2025-12-31', '2025-12-31', 6);
     component.move(1);

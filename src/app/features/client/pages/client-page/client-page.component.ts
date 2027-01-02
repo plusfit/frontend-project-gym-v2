@@ -82,8 +82,7 @@ export class ClientPageComponent implements OnInit, OnDestroy {
     this.clients = this.store.select(ClientsState.getClients);
     this.loading = this.store.select(ClientsState.isLoading);
     this.total = this.store.select(ClientsState.getTotal);
-    const overdue =
-      this.isAdmin && this.route.snapshot.queryParamMap.get("overdue") === "true";
+    const overdue = this.route.snapshot.queryParamMap.get("overdue") === "true";
     if (overdue) this.filterControl.setValue("overdue", { emitEvent: false });
     this.filterValues = {
       page: 1,
@@ -207,7 +206,7 @@ export class ClientPageComponent implements OnInit, OnDestroy {
       page: 1,
       withoutPlan: filters.withoutPlan,
       disabled,
-      overdue: this.isAdmin ? filters.overdue : false,
+      overdue: filters.overdue,
       role,
     };
 
@@ -228,7 +227,7 @@ export class ClientPageComponent implements OnInit, OnDestroy {
       disabled = true;
     } else if (selectedValue === "withoutPlan") {
       withoutPlan = true;
-    } else if (selectedValue === "overdue" && this.isAdmin) {
+    } else if (selectedValue === "overdue") {
       overdue = true;
     } else if (selectedValue === "trainers" && this.isAdmin) {
       role = EClientRole.TRAINER;
