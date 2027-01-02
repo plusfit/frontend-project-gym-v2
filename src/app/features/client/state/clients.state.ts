@@ -6,7 +6,7 @@ import { AuthService } from '@features/auth/services/auth.service';
 import { ExerciseService } from '@features/exercises/services/exercise.service';
 import { PlansService } from '@features/plans/services/plan.service';
 import { RoutineService } from '@features/routines/services/routine.service';
-import { Action, Selector, State, StateContext } from '@ngxs/store';
+import { Action, Selector, State, StateContext, Store } from '@ngxs/store';
 import {
   catchError,
   exhaustMap,
@@ -25,6 +25,11 @@ import {
   RegisterResponse,
   UserPasswordResponse,
 } from '../interface/clients.interface';
+import {
+  SECTION_ACCESS_DENIED_MESSAGE,
+  SECTION_ACCESS_DENIED_TITLE,
+} from '@core/utilities/jwt-role.helper';
+import { AuthState } from '@features/auth/state/auth.state';
 import { EClientRole } from '../../../core/enums/client-role.enum';
 import { ClientService } from '../services/client.service';
 import {
@@ -157,6 +162,7 @@ export class ClientsState {
     private exerciseService: ExerciseService,
     private planService: PlansService,
     private snackBarService: SnackBarService,
+    private store: Store,
   ) {}
 
   @Action(GetClients, { cancelUncompleted: true })
@@ -166,14 +172,19 @@ export class ClientsState {
   ): Observable<ClientApiResponse> {
     ctx.patchState({ loading: true, clients: [], error: null });
 
-    const { page, pageSize, searchQ, withoutPlan, disabled, overdue } = payload;
+    const { page, pageSize, searchQ, withoutPlan, disabled, overdue, role: payloadRole } = payload;
 
     const nameFilter = searchQ ?? '';
     const emailFilter = searchQ ?? '';
-    const role = EClientRole.CLIENT;
+    const isAdmin = Boolean(this.store.selectSnapshot(AuthState.isAdmin));
+    const role =
+      isAdmin && payloadRole === EClientRole.TRAINER
+        ? EClientRole.TRAINER
+        : EClientRole.CLIENT;
     const CIFilter = searchQ ?? '';
     const withoutPlanFilter = withoutPlan ?? false;
-    const disabledFilter = disabled ?? false;
+    const disabledFilter =
+      role === EClientRole.TRAINER ? disabled : (disabled ?? false);
     const overdueFilter = overdue ?? false;
 
     const getClientsObservable = this.clientService.getClientsByName(
@@ -243,6 +254,7 @@ export class ClientsState {
       tap((response: any) => {
         const selectedClient = {
           _id: response.data._id,
+          role: response.data.role,
           name: response.data.userInfo?.name,
           identifier: response.data.email,
           password: response.data.userInfo?.password,
@@ -360,13 +372,15 @@ export class ClientsState {
     ctx: StateContext<ClientsStateModel>,
     action: UpdateClient,
   ): Observable<ClientApiResponse> {
-    const { id, payload } = action;
+    const { id, payload, role } = action;
     ctx.patchState({ loading: true, error: null });
-    return this.clientService.updateClient(id, payload).pipe(
+    return this.clientService.updateClient(id, payload, role).pipe(
       tap((response: ClientApiResponse) => {
-        const clients = ctx.getState().clients || [];
+        const state = ctx.getState();
+        const clients = state.clients || [];
         const mappedClient: Client = {
           _id: response.data._id,
+          role: response.data.role,
           name: response.data.name,
           phone: response.data.phone,
           address: response.data.address,
@@ -385,13 +399,21 @@ export class ClientsState {
             response.data.historyofPathologicalLesions,
         };
         const updatedClients = clients.map((client) =>
-          client._id === payload._id ? mappedClient : client,
+          client._id === id ? { ...client, ...mappedClient } : client,
         );
-        ctx.patchState({ clients: updatedClients, loading: false });
+        const updatedSelectedClient =
+          state.selectedClient?._id === id
+            ? { ...state.selectedClient, role: response.data.role ?? state.selectedClient.role }
+            : state.selectedClient;
+        ctx.patchState({
+          clients: updatedClients,
+          selectedClient: updatedSelectedClient,
+          loading: false,
+        });
       }),
       catchError((error) => {
         ctx.patchState({ error, loading: false });
-        return throwError(error);
+        return throwError(() => error);
       }),
     );
   }
@@ -490,13 +512,20 @@ export class ClientsState {
 
     return this.clientService.toggleDisabledClient(id, disabled).pipe(
       tap(() => {
-        const clients = ctx
-          .getState()
-          .clients?.filter((client) => client._id !== id);
+        const currentClients = ctx.getState().clients ?? [];
+        const targetClient = currentClients.find((client) => client._id === id);
+        const clients =
+          targetClient?.role === EClientRole.TRAINER
+            ? currentClients.map((client) =>
+                client._id === id ? { ...client, disabled } : client,
+              )
+            : currentClients.filter((client) => client._id !== id);
         ctx.patchState({ clients, loading: false });
         this.snackBarService.showSuccess(
           'Éxito',
-          'Cliente desactivado correctamente',
+          disabled
+            ? 'Cliente desactivado correctamente'
+            : 'Cliente habilitado correctamente',
         );
       }),
       catchError((error) => {
@@ -596,6 +625,19 @@ export class ClientsState {
     ctx: StateContext<ClientsStateModel>,
     { clientId, adminCode }: GetUserPassword,
   ): Observable<UserPasswordResponse> {
+    if (!this.store.selectSnapshot(AuthState.isAdmin)) {
+      ctx.patchState({
+        passwordError: 'forbidden',
+        passwordLoading: false,
+        userPassword: null,
+      });
+      this.snackBarService.showError(
+        SECTION_ACCESS_DENIED_TITLE,
+        SECTION_ACCESS_DENIED_MESSAGE,
+      );
+      return throwError(() => new Error(SECTION_ACCESS_DENIED_MESSAGE));
+    }
+
     ctx.patchState({
       passwordLoading: true,
       passwordError: null,

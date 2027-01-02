@@ -1,3 +1,4 @@
+import { EClientRole } from "@core/enums/client-role.enum";
 import { AuthCredentials } from "@features/auth/interfaces/auth";
 import { PageClient } from "../interface/filters.clients.interface";
 
@@ -26,6 +27,7 @@ export class UpdateClient {
   constructor(
     public readonly id: string,
     public readonly payload: any,
+    public readonly role?: EClientRole,
   ) { }
 }
 export class DeleteClient {
