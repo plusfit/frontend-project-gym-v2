@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from "@angular/core";
 import { FormsModule } from "@angular/forms";
+import { financeAccess } from "@core/guards/finance.guard";
 import { BadgeComponent } from "@shared/components/badge/badge.component";
 import { LoaderComponent } from "@shared/components/loader/loader.component";
 import { EColorBadge } from "@shared/enums/badge-color.enum";
@@ -60,6 +61,7 @@ export class RecipientPickerComponent implements OnInit, OnDestroy {
   @Output() valueChange = new EventEmitter<RecipientPickerValue>();
 
   readonly EColorBadge = EColorBadge;
+  readonly canViewFinances = financeAccess();
 
   mode: RecipientPickerMode = "filters";
   filters: CampaignFilters = { searchQ: "", withoutPlan: false, disabled: false, overdue: false };

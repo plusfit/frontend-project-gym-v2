@@ -133,10 +133,12 @@ export const routes: Routes = [
       {
         path: "notificaciones/sueltas",
         component: NotificationPageComponent,
+        canActivate: [adminOnlyGuard],
       },
       {
         path: "notificaciones/envio-masivo",
         component: WhatsappBulkPageComponent,
+        canActivate: [adminOnlyGuard],
         canDeactivate: [whatsappBulkDraftGuard], // 📝 Confirma antes de perder el borrador
       },
       {

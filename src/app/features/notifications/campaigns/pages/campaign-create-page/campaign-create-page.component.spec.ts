@@ -1,12 +1,15 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
+import { EClientRole } from "@core/enums/client-role.enum";
 import { SnackBarService } from "@core/services/snackbar.service";
+import { AuthState } from "@features/auth/state/auth.state";
 import { NgxsModule } from "@ngxs/store";
 import { Subject, of, throwError } from "rxjs";
 import { ClientService } from "../../../../client/services/client.service";
 import { CreateCampaignResponse } from "../../interface/campaign.interface";
 import { CampaignService } from "../../services/campaign.service";
 import { CampaignsState } from "../../state/campaigns.state";
+import { AUTH_TEST_PROVIDERS, signInAs } from "../../testing/auth.testing";
 import { campaignFixture } from "../../testing/campaign.fixtures";
 import { CampaignCreatePageComponent } from "./campaign-create-page.component";
 
@@ -33,9 +36,10 @@ describe("CampaignCreatePageComponent", () => {
     );
 
     await TestBed.configureTestingModule({
-      imports: [CampaignCreatePageComponent, NgxsModule.forRoot([CampaignsState])],
+      imports: [CampaignCreatePageComponent, NgxsModule.forRoot([CampaignsState, AuthState])],
       providers: [
         provideRouter([]),
+        ...AUTH_TEST_PROVIDERS,
         { provide: CampaignService, useValue: service },
         { provide: ClientService, useValue: clientService },
         {
@@ -46,10 +50,15 @@ describe("CampaignCreatePageComponent", () => {
     }).compileComponents();
 
     navigate = spyOn(TestBed.inject(Router), "navigate").and.resolveTo(true);
+    open(EClientRole.ADMIN);
+  });
+
+  function open(role: EClientRole): void {
+    signInAs(role);
     fixture = TestBed.createComponent(CampaignCreatePageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
-  });
+  }
 
   const el = (): HTMLElement => fixture.nativeElement;
 
@@ -250,5 +259,32 @@ describe("CampaignCreatePageComponent", () => {
     response.complete();
 
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("offers the overdue reason and filter to an Admin only", () => {
+    const options = () =>
+      Array.from(el().querySelectorAll("[data-testid='reason-select'] option")).map((option) =>
+        option.textContent!.trim(),
+      );
+    const chips = () => el().querySelector(".filter-chips")!.textContent;
+    expect(options()).toContain("Pago atrasado");
+    expect(chips()).toContain("Atrasados");
+
+    open(EClientRole.TRAINER);
+    expect(options()).toContain("Cumpleaños");
+    expect(options()).not.toContain("Pago atrasado");
+    expect(chips()).toContain("Sin plan");
+    expect(chips()).not.toContain("Atrasados");
+  });
+
+  it("lets a Trainer create a notification", () => {
+    open(EClientRole.TRAINER);
+    component.title = "Cumpleaños";
+    component.reason = "birthday";
+    component.message = "Feliz cumple {nombre}";
+    service.create.and.returnValue(of({ campaign: campaignFixture(), skipped: [] }));
+    component.create();
+    expect(service.create).toHaveBeenCalledTimes(1);
+    expect(service.create.calls.mostRecent().args[0].filters?.overdue).toBeFalse();
   });
 });

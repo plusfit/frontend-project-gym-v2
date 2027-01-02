@@ -1,7 +1,9 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ActivatedRoute, convertToParamMap, provideRouter } from "@angular/router";
+import { EClientRole } from "@core/enums/client-role.enum";
 import { SnackBarService } from "@core/services/snackbar.service";
+import { AuthState } from "@features/auth/state/auth.state";
 import { NgxsModule, Store } from "@ngxs/store";
 import { of, throwError } from "rxjs";
 import { ClientService } from "../../../../client/services/client.service";
@@ -9,6 +11,7 @@ import { CampaignDetail, CampaignSkipped } from "../../interface/campaign.interf
 import { CampaignService } from "../../services/campaign.service";
 import { CreateCampaign } from "../../state/campaigns.actions";
 import { CampaignsState } from "../../state/campaigns.state";
+import { AUTH_TEST_PROVIDERS, signInAs } from "../../testing/auth.testing";
 import { campaignFixture, recipientFixture } from "../../testing/campaign.fixtures";
 import { CampaignDetailPageComponent } from "./campaign-detail-page.component";
 
@@ -24,6 +27,7 @@ describe("CampaignDetailPageComponent send queue", () => {
   async function setup(
     detail: CampaignDetail,
     justCreated?: { id: string; skipped: CampaignSkipped[] },
+    role = EClientRole.ADMIN,
   ): Promise<void> {
     service = jasmine.createSpyObj("CampaignService", [
       "get",
@@ -53,15 +57,17 @@ describe("CampaignDetailPageComponent send queue", () => {
     );
 
     await TestBed.configureTestingModule({
-      imports: [CampaignDetailPageComponent, NgxsModule.forRoot([CampaignsState])],
+      imports: [CampaignDetailPageComponent, NgxsModule.forRoot([CampaignsState, AuthState])],
       providers: [
         provideRouter([]),
+        ...AUTH_TEST_PROVIDERS,
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: "c1" })) } },
         { provide: CampaignService, useValue: service },
         { provide: SnackBarService, useValue: snackbar },
         { provide: ClientService, useValue: clientService },
       ],
     }).compileComponents();
+    signInAs(role);
 
     if (justCreated) {
       const campaign = campaignFixture({ id: justCreated.id });
@@ -489,5 +495,44 @@ describe("CampaignDetailPageComponent send queue", () => {
     expect(checkbox.getBoundingClientRect().width).toBeLessThan(24);
     expect(getComputedStyle(checkbox).boxShadow).toBe("none");
     expect(name.getBoundingClientRect().width).toBeGreaterThan(20);
+  });
+
+  it("lets a Trainer send and undo, without any payment data", async () => {
+    await setup(
+      {
+        campaign: campaignFixture({ reason: "birthday" }),
+        recipients: [
+          recipientFixture({ flags: { disabled: false, lastContact: null } }),
+          recipientFixture({ id: "r2", flags: { hasPaid: true, disabled: true, lastContact: null } }),
+        ],
+      },
+      undefined,
+      EClientRole.TRAINER,
+    );
+
+    expect(el().querySelector("[data-testid='badge-paid']")).toBeNull();
+    expect(el().querySelector("[data-testid='badge-disabled']")).not.toBeNull();
+
+    const open = spyOn(window, "open");
+    service.markSent.and.returnValue(
+      of({ id: "r1", status: "sent", sentAt: new Date().toISOString() }),
+    );
+    click(items()[0], "send-button");
+    expect(open).toHaveBeenCalled();
+    expect(service.markSent).toHaveBeenCalledWith("c1", "r1");
+
+    service.undoSent.and.returnValue(of({ id: "r1", status: "pending", sentAt: null }));
+    click(items()[0], "undo-button");
+    expect(service.undoSent).toHaveBeenCalledWith("c1", "r1");
+  });
+
+  it("says the notification does not exist on a 404", async () => {
+    await setup({ campaign: campaignFixture(), recipients: [] }, undefined, EClientRole.TRAINER);
+    service.get.and.returnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    const store = TestBed.inject(Store);
+    const { notificationCampaigns, ...rest } = store.snapshot();
+    store.reset({ ...rest, notificationCampaigns: { ...notificationCampaigns, detail: null } });
+    openPage();
+    expect(el().querySelector("[role='alert']")!.textContent).toContain("no existe");
   });
 });

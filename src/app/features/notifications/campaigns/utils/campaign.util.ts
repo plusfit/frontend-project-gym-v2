@@ -48,6 +48,11 @@ export const SKIP_REASON_LABELS: Record<CampaignSkipReason, string> = {
 
 export const CAMPAIGN_REASONS = Object.keys(CAMPAIGN_REASON_LABELS) as CampaignReason[];
 
+/** Overdue payments are finance data: that reason needs access to finances. */
+export function visibleReasons(canViewFinances: boolean): CampaignReason[] {
+  return CAMPAIGN_REASONS.filter((reason) => canViewFinances || reason !== "overdue_payment");
+}
+
 export function reasonLabel(reason: string): string {
   return CAMPAIGN_REASON_LABELS[reason as CampaignReason] ?? reason;
 }

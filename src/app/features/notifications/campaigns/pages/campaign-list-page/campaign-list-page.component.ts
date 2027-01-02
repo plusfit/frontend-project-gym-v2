@@ -5,6 +5,7 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { MatSelectModule } from "@angular/material/select";
 import { Router, RouterLink } from "@angular/router";
+import { financeAccess } from "@core/guards/finance.guard";
 import { Store } from "@ngxs/store";
 import { Subject, takeUntil } from "rxjs";
 import {
@@ -17,7 +18,6 @@ import {
 import { LoadCampaigns } from "../../state/campaigns.actions";
 import { CampaignsState } from "../../state/campaigns.state";
 import {
-  CAMPAIGN_REASONS,
   dayEndIso,
   dayStartIso,
   progressLabel,
@@ -25,6 +25,7 @@ import {
   reasonLabel,
   sourceLabel,
   statusLabel,
+  visibleReasons,
 } from "../../utils/campaign.util";
 
 interface SelectOption {
@@ -48,6 +49,8 @@ interface SelectOption {
   styleUrls: ["../campaign-shared.css", "./campaign-list-page.component.css"],
 })
 export class CampaignListPageComponent implements OnInit, OnDestroy {
+  readonly canViewFinances = financeAccess();
+
   readonly statusOptions: SelectOption[] = [
     { value: "", label: "Todos los estados" },
     { value: "open", label: statusLabel("open") },
@@ -56,7 +59,7 @@ export class CampaignListPageComponent implements OnInit, OnDestroy {
 
   readonly reasonOptions: SelectOption[] = [
     { value: "", label: "Todos los motivos" },
-    ...CAMPAIGN_REASONS.map((reason) => ({ value: reason, label: reasonLabel(reason) })),
+    ...visibleReasons(this.canViewFinances()).map((reason) => ({ value: reason, label: reasonLabel(reason) })),
   ];
 
   readonly sourceOptions: SelectOption[] = [

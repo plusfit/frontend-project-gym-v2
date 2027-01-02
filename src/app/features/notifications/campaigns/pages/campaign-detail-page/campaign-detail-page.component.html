@@ -139,7 +139,7 @@
                           <span class="pill pill--pending">Pendiente</span>
                         }
                       }
-                      @if (recipient.flags.hasPaid) {
+                      @if (canViewFinances() && recipient.flags.hasPaid) {
                         <span class="pill pill--paid" data-testid="badge-paid">Ya pagó</span>
                       }
                       @if (recipient.flags.disabled) {

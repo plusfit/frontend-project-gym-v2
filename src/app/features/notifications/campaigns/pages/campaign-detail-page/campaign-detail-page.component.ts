@@ -1,6 +1,7 @@
 import { DatePipe } from "@angular/common";
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
+import { financeAccess } from "@core/guards/finance.guard";
 import { SnackBarService } from "@core/services/snackbar.service";
 import { Store } from "@ngxs/store";
 import { Subject, interval, of } from "rxjs";
@@ -59,6 +60,7 @@ const CLOCK_TICK_MS = 15_000;
 })
 export class CampaignDetailPageComponent implements OnInit, OnDestroy {
   readonly recentContactDays = RECENT_CONTACT_DAYS;
+  readonly canViewFinances = financeAccess();
 
   campaignId = "";
   detail: CampaignDetail | null = null;

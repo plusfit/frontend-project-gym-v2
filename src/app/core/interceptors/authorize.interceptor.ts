@@ -22,6 +22,7 @@ import { GetNewToken, Logout } from "@features/auth/state/auth.actions";
 import { AuthState } from "@features/auth/state/auth.state";
 import { Store } from "@ngxs/store";
 import { Observable, catchError, throwError } from "rxjs";
+import { SECONDARY_REQUEST } from "./secondary-request";
 
 const AUTH_ENDPOINTS = ["/auth/login", "/auth/refreshToken", "/auth/register", "/auth/google"];
 
@@ -150,7 +151,8 @@ export const authorizeInterceptor: HttpInterceptorFn = (
 
   return next(request).pipe(
     catchError((err: HttpErrorResponse) => {
-      if (err instanceof HttpErrorResponse) {
+      const isSecondaryForbidden = err.status === 403 && request.context.get(SECONDARY_REQUEST);
+      if (err instanceof HttpErrorResponse && !isSecondaryForbidden) {
         handleUnauthorizedError(
           err,
           isAccessTokenExpired,

@@ -192,7 +192,10 @@ export class CampaignsState {
       catchError((error) => {
         ctx.patchState({
           detailLoading: false,
-          detailError: "No pudimos cargar la notificación. Intentá nuevamente.",
+          detailError:
+            error?.status === 404
+              ? "Esta notificación no existe."
+              : "No pudimos cargar la notificación. Intentá nuevamente.",
         });
         return throwError(() => error);
       }),

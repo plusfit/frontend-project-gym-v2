@@ -32,7 +32,8 @@ export interface CampaignFilters {
   searchQ: string;
   withoutPlan: boolean;
   disabled: boolean;
-  overdue: boolean;
+  /** Finance data: the API leaves it out for a Trainer. */
+  overdue?: boolean;
 }
 
 export interface CampaignCounts {
@@ -69,7 +70,8 @@ export interface CampaignLastContact {
 }
 
 export interface CampaignRecipientFlags {
-  hasPaid: boolean;
+  /** Finance data: the API leaves it out for a Trainer. */
+  hasPaid?: boolean;
   disabled: boolean;
   lastContact: CampaignLastContact | null;
 }

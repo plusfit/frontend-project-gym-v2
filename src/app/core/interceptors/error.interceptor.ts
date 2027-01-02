@@ -11,6 +11,7 @@ import {
 import { AuthState } from "@features/auth/state/auth.state";
 import { Store } from "@ngxs/store";
 import { Observable, catchError, throwError } from "rxjs";
+import { SECONDARY_REQUEST } from "./secondary-request";
 
 export function errorInterceptor(
   req: HttpRequest<unknown>,
@@ -22,6 +23,10 @@ export function errorInterceptor(
   return next(req).pipe(
     catchError((err: HttpErrorResponse) => {
       if (isAdminAccessDeniedError(err)) {
+        return throwError(() => err);
+      }
+
+      if (err.status === 403 && req.context.get(SECONDARY_REQUEST)) {
         return throwError(() => err);
       }
 

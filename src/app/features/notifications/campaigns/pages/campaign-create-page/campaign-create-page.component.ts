@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { FormsModule, NgModel } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
+import { financeAccess } from "@core/guards/finance.guard";
 import { Store } from "@ngxs/store";
 import { Subject, of } from "rxjs";
 import { catchError, takeUntil } from "rxjs/operators";
@@ -13,7 +14,7 @@ import {
 import { CampaignReason, CreateCampaignRequest } from "../../interface/campaign.interface";
 import { CreateCampaign } from "../../state/campaigns.actions";
 import { CampaignsState } from "../../state/campaigns.state";
-import { CAMPAIGN_REASONS, reasonLabel, unreachableHint } from "../../utils/campaign.util";
+import { reasonLabel, unreachableHint, visibleReasons } from "../../utils/campaign.util";
 
 /**
  * "Nueva notificación": title, reason, default message with {nombre} and the
@@ -33,7 +34,10 @@ import { CAMPAIGN_REASONS, reasonLabel, unreachableHint } from "../../utils/camp
 })
 export class CampaignCreatePageComponent implements OnInit, OnDestroy {
   readonly NAME_TOKEN = NAME_TOKEN;
-  readonly reasons = CAMPAIGN_REASONS.map((value) => ({ value, label: reasonLabel(value) }));
+  readonly reasons = visibleReasons(financeAccess()()).map((value) => ({
+    value,
+    label: reasonLabel(value),
+  }));
 
   @ViewChild("composeArea") composeArea?: ElementRef<HTMLTextAreaElement>;
   @ViewChild("titleField") titleField?: NgModel;

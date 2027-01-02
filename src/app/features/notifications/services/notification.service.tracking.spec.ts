@@ -1,3 +1,4 @@
+import { SECONDARY_REQUEST } from "@core/interceptors/secondary-request";
 import { HttpClientTestingModule, HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { environment } from "../../../../environments/environment";
@@ -109,6 +110,7 @@ describe("NotificationService tracking", () => {
 
     const request = http.expectOne(`${environment.api}/clients/c1/last-contact`);
     expect(request.request.method).toBe("GET");
+    expect(request.request.context.get(SECONDARY_REQUEST)).toBeTrue();
     request.flush({
       success: true,
       data: { sentAt: "2026-12-10T10:00:00.000Z", reason: "Inactividad", sentByName: "Luis" },

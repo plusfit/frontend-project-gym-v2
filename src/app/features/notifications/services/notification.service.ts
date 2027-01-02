@@ -1,3 +1,4 @@
+import { secondaryRequest } from "@core/interceptors/secondary-request";
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { Observable } from "rxjs";
@@ -71,6 +72,7 @@ export class NotificationService {
         return this.http
             .get<ClientLastContact | ApiEnvelope<ClientLastContact | null> | null>(
                 `${environment.api}/clients/${clientId}/last-contact`,
+                { context: secondaryRequest() },
             )
             .pipe(map((response) => unwrapEnvelope(response) ?? null));
     }

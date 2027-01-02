@@ -18,6 +18,7 @@ import { NgxsModule, Store } from "@ngxs/store";
 import { throwError } from "rxjs";
 import { authorizeInterceptor } from "./authorize.interceptor";
 import { errorInterceptor } from "./error.interceptor";
+import { secondaryRequest } from "./secondary-request";
 import { tokenInterceptor } from "./token.interceptor";
 
 function createTestJwt(payload: Record<string, unknown>, expiresInSeconds = 3600): string {
@@ -276,5 +277,30 @@ describe("HTTP auth interceptors (token, error, authorize)", () => {
 
     const req = httpMock.expectOne("/api/auth/refreshToken");
     req.flush({ message: "Unauthorized" }, { status: 401, statusText: "Unauthorized" });
+  });
+
+  it("keeps Admin and Trainer on the page when a secondary request answers 403", () => {
+    for (const token of [adminToken, trainerToken]) {
+      store.reset({
+        auth: { auth: { accessToken: token, refreshToken: token }, loading: false, preferences: null },
+      });
+      let status = 0;
+      http.get("/api/clients/1/last-contact", { context: secondaryRequest() }).subscribe({
+        error: (err) => {
+          status = err.status;
+        },
+      });
+      httpMock
+        .expectOne("/api/clients/1/last-contact")
+        .flush(
+          { success: false, data: { message: "El usuario no tiene el rol requerido" } },
+          { status: 403, statusText: "Forbidden" },
+        );
+
+      expect(status).toBe(403);
+      expect(routerSpy.navigate).not.toHaveBeenCalled();
+      expect(snackbarSpy.showError).not.toHaveBeenCalled();
+      expect(store.selectSnapshot(AuthState.accessToken)).toBe(token);
+    }
   });
 });

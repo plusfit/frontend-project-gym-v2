@@ -45,14 +45,16 @@
                 />
                 Sin plan
             </label>
-            <label class="filter-chip" [class.on]="filters.overdue">
-                <input
-                    type="checkbox"
-                    [ngModel]="filters.overdue"
-                    (ngModelChange)="applyFilters({ overdue: $event })"
-                />
-                Atrasados
-            </label>
+            @if (canViewFinances()) {
+                <label class="filter-chip" [class.on]="filters.overdue">
+                    <input
+                        type="checkbox"
+                        [ngModel]="filters.overdue"
+                        (ngModelChange)="applyFilters({ overdue: $event })"
+                    />
+                    Atrasados
+                </label>
+            }
             <label class="filter-chip" [class.on]="filters.disabled">
                 <input
                     type="checkbox"
