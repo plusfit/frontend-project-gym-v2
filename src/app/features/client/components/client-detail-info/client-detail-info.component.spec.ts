@@ -14,6 +14,8 @@ import { GetUserPassword } from "@features/client/state/clients.actions";
 import { ClientsState } from "@features/client/state/clients.state";
 import { ExerciseService } from "@features/exercises/services/exercise.service";
 import { PlansService } from "@features/plans/services/plan.service";
+import { NotificationService } from "@features/notifications/services/notification.service";
+import { NotificationsState } from "@features/notifications/state/notifications.state";
 import { RoutineService } from "@features/routines/services/routine.service";
 import { NgxsModule, Store } from "@ngxs/store";
 import { of } from "rxjs";
@@ -33,6 +35,7 @@ describe("ClientDetailInfoComponent password visibility & role guard", () => {
   let store: Store;
   let snackbarSpy: jasmine.SpyObj<SnackBarService>;
   let clientServiceSpy: jasmine.SpyObj<ClientService>;
+  let notificationServiceSpy: jasmine.SpyObj<NotificationService>;
 
   const adminToken = createTestJwt({ _id: "1", role: EClientRole.ADMIN });
   const trainerToken = createTestJwt({ _id: "2", role: EClientRole.TRAINER });
@@ -52,6 +55,10 @@ describe("ClientDetailInfoComponent password visibility & role guard", () => {
     clientServiceSpy.getUserPassword.and.returnValue(
       of({ success: true, data: { password: "secret-password" } } as any),
     );
+    notificationServiceSpy = jasmine.createSpyObj<NotificationService>("NotificationService", [
+      "getClientLastContact",
+    ]);
+    notificationServiceSpy.getClientLastContact.and.returnValue(of(null));
     const authServiceSpy = jasmine.createSpyObj<AuthService>("AuthService", ["logoutFirebase"]);
     authServiceSpy.logoutFirebase.and.returnValue(Promise.resolve());
     const utilsSpy = jasmine.createSpyObj<UtilsService>("UtilsService", ["cleanStorage"], {
@@ -62,7 +69,7 @@ describe("ClientDetailInfoComponent password visibility & role guard", () => {
       imports: [
         ClientDetailInfoComponent,
         NoopAnimationsModule,
-        NgxsModule.forRoot([AuthState, ClientsState]),
+        NgxsModule.forRoot([AuthState, ClientsState, NotificationsState]),
       ],
       providers: [
         { provide: SnackBarService, useValue: snackbarSpy },
@@ -72,6 +79,7 @@ describe("ClientDetailInfoComponent password visibility & role guard", () => {
         { provide: RoutineService, useValue: {} },
         { provide: ExerciseService, useValue: {} },
         { provide: PlansService, useValue: {} },
+        { provide: NotificationService, useValue: notificationServiceSpy },
       ],
     }).compileComponents();
 
@@ -151,6 +159,32 @@ describe("ClientDetailInfoComponent password visibility & role guard", () => {
       SECTION_ACCESS_DENIED_MESSAGE,
     );
   });
+
+  for (const [role, token] of [
+    ["Admin", adminToken],
+    ["Trainer", trainerToken],
+  ]) {
+    it(`shows a campaign send as the last contact for ${role}`, () => {
+      notificationServiceSpy.getClientLastContact.and.returnValue(
+        of({ sentAt: "2027-01-02T15:00:00.000Z", reason: "Evento especial", sentByName: "Ana" } as any),
+      );
+      store.reset({
+        auth: {
+          auth: { accessToken: token, refreshToken: token },
+          loading: false,
+          preferences: null,
+        },
+        clients: { selectedClient: mockSelectedClient },
+        notifications: { clientLastContact: null, clientLastContactLoading: false },
+      });
+      fixture.detectChanges();
+
+      const card = fixture.nativeElement.querySelector('[data-testid="last-contact"]');
+      expect(notificationServiceSpy.getClientLastContact).toHaveBeenCalledWith("client-123");
+      expect(card.textContent).toContain("02/01/2027");
+      expect(card.textContent).toContain("Evento especial · Ana");
+    });
+  }
 
   it("blocks direct GetUserPassword action dispatch in ClientsState for Trainer", (done) => {
     store.reset({
