@@ -16,6 +16,14 @@
   background: #fafafa;
 }
 
+:host-context(html[data-theme="dark"]) .dialog-header {
+  background: linear-gradient(135deg, #11273b 0%, #0c1e30 100%);
+}
+
+:host-context(html[data-theme="dark"]) .dialog-actions {
+  background: #0c1e30;
+}
+
 /* Animaciones suaves */
 .confirmation-dialog {
   animation: slideIn 0.3s ease-out;

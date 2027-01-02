@@ -56,3 +56,21 @@
 .mat-expansion-panel.day-disabled .mat-expansion-panel-body {
   background-color: #fef2f2 !important;
 }
+
+:host-context(html[data-theme="dark"]) .day-disabled,
+:host-context(html[data-theme="dark"]) .day-disabled .mat-expansion-panel-header,
+:host-context(html[data-theme="dark"]) .day-disabled .mat-expansion-panel-content,
+:host-context(html[data-theme="dark"]) .mat-expansion-panel.day-disabled.mat-expanded,
+:host-context(html[data-theme="dark"]) .mat-expansion-panel.day-disabled .mat-expansion-panel-body {
+  background-color: #17283b !important;
+  border-color: #704453 !important;
+  opacity: 1;
+}
+
+:host-context(html[data-theme="dark"]) .day-status-badge.bg-red-100 {
+  background-color: #3a2634 !important;
+}
+
+:host-context(html[data-theme="dark"]) .day-status-badge.bg-green-100 {
+  background-color: #103944 !important;
+}

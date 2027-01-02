@@ -1,0 +1,571 @@
+/* Paleta del modo oscuro */
+html[data-theme="dark"] {
+  /* La vista previa de arrastre se monta directamente en el body. */
+  --sorting-list: #0e1d2b;
+  --sorting-row: #14283c;
+  --sorting-hover: #1c3b57;
+  --sorting-border: #365065;
+  --sorting-text: #f5f9ff;
+
+  color-scheme: dark;
+
+  --primary-100: 14 60 96;
+  --primary-200: 16 88 132;
+  --primary-300: 18 110 170;
+  --primary-400: 17 127 208;
+  --primary-500: 13 141 190;
+  --primary-600: 0 152 169;
+
+  --neutral-50: 17 38 58;
+  --neutral-100: 12 30 48;
+  --neutral-200: 7 21 34;
+  --neutral-300: 22 45 67;
+  --neutral-400: 41 69 94;
+  --neutral-500: 63 91 115;
+  --neutral-600: 115 137 157;
+  --neutral-700: 156 177 195;
+  --neutral-800: 196 213 227;
+  --neutral-900: 220 234 245;
+  --neutral-1000: 239 247 252;
+  --neutral-1100: 248 251 255;
+
+  --blue-50: 7 28 48;
+  --blue-100: 11 43 72;
+  --blue-200: 14 60 96;
+  --blue-300: 18 81 123;
+  --blue-400: 22 101 158;
+  --blue-500: 26 117 188;
+  --blue-600: 26 112 202;
+  --blue-700: 19 93 167;
+  --blue-800: 16 71 125;
+  --blue-900: 12 49 88;
+
+  --cyan-50: 5 35 45;
+  --cyan-100: 5 51 64;
+  --cyan-200: 6 69 84;
+  --cyan-300: 5 87 101;
+  --cyan-400: 4 111 127;
+  --cyan-500: 0 142 154;
+  --cyan-600: 0 153 168;
+  --cyan-700: 0 128 144;
+  --cyan-800: 0 102 121;
+  --cyan-900: 4 75 93;
+
+  --green-50: 6 31 42;
+  --green-100: 8 45 57;
+  --green-200: 11 61 74;
+  --green-300: 15 79 92;
+  --green-400: 21 105 115;
+  --green-500: 26 131 137;
+  --green-600: 18 116 125;
+  --green-700: 14 92 105;
+  --green-800: 10 69 83;
+  --green-900: 8 49 63;
+
+  --emerald-50: 7 36 42;
+  --emerald-100: 8 50 58;
+  --emerald-200: 10 70 78;
+  --emerald-300: 12 89 98;
+  --emerald-400: 15 113 123;
+  --emerald-500: 16 139 145;
+  --emerald-600: 13 115 127;
+  --emerald-700: 11 88 101;
+  --emerald-800: 9 65 78;
+  --emerald-900: 6 48 61;
+
+  --teal-50: 6 35 46;
+  --teal-100: 7 51 62;
+  --teal-200: 9 68 80;
+  --teal-300: 10 88 101;
+  --teal-400: 12 112 124;
+  --teal-500: 15 143 149;
+  --teal-600: 0 145 159;
+  --teal-700: 3 117 134;
+  --teal-800: 6 87 106;
+  --teal-900: 8 60 77;
+
+  --indigo-50: 8 27 49;
+  --indigo-100: 10 40 65;
+  --indigo-200: 13 54 87;
+  --indigo-300: 16 70 112;
+  --indigo-400: 18 90 140;
+  --indigo-500: 22 103 166;
+  --indigo-600: 23 90 172;
+  --indigo-700: 18 71 143;
+  --indigo-800: 15 54 112;
+  --indigo-900: 12 38 81;
+}
+
+/* Fondos, texto y estados */
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background-color: rgb(var(--neutral-200));
+  color: rgb(var(--neutral-900));
+}
+
+/* Fondos de componentes que usan @apply en la hoja base. */
+html[data-theme="dark"] td {
+  background-color: rgb(var(--neutral-50));
+}
+
+html[data-theme="dark"] .alert-info {
+  background-color: #102b49;
+}
+
+html[data-theme="dark"] .alert-success {
+  background-color: #10333d;
+}
+
+html[data-theme="dark"] .alert-warning {
+  background-color: #302c25;
+}
+
+html[data-theme="dark"] .alert-error {
+  background-color: #302333;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] [class~="hover:bg-white"]:hover,
+html[data-theme="dark"] [class~="focus:bg-white"]:focus {
+  background-color: rgb(var(--neutral-50)) !important;
+}
+
+html[data-theme="dark"] .text-black {
+  color: #f7fbff !important;
+}
+
+html[data-theme="dark"] :is(.text-gray-50, .text-gray-100, .text-gray-200, .text-gray-300) {
+  color: #dceaf5;
+}
+
+html[data-theme="dark"] :is(.text-gray-400, .text-gray-500, .text-gray-600) {
+  color: #c4d5e3;
+}
+
+html[data-theme="dark"] :is(.text-gray-700, .text-gray-800, .text-gray-900) {
+  color: #f7fbff;
+}
+
+html[data-theme="dark"] .bg-gray-50 {
+  background-color: rgb(var(--neutral-100)) !important;
+}
+
+html[data-theme="dark"] .bg-gray-100 {
+  background-color: rgb(var(--neutral-50)) !important;
+}
+
+html[data-theme="dark"] .bg-gray-200 {
+  background-color: rgb(var(--neutral-300)) !important;
+}
+
+html[data-theme="dark"] :is(.bg-gray-300, .bg-gray-400) {
+  background-color: rgb(var(--neutral-400)) !important;
+}
+
+html[data-theme="dark"] :is(.border-gray-100, .border-gray-200, .border-gray-300) {
+  border-color: rgb(var(--neutral-400)) !important;
+}
+
+html[data-theme="dark"] :is(.text-blue-400, .text-blue-500, .text-blue-600, .text-blue-700) {
+  color: #e8f4ff !important;
+}
+
+html[data-theme="dark"] :is(.text-cyan-400, .text-cyan-500, .text-cyan-600, .text-cyan-700) {
+  color: #e8f7fb !important;
+}
+
+html[data-theme="dark"] :is(
+  .text-green-400, .text-green-500, .text-green-600,
+  .text-emerald-400, .text-emerald-500, .text-emerald-600,
+  .text-teal-400, .text-teal-500, .text-teal-600
+) {
+  color: #e8f7fb !important;
+}
+
+html[data-theme="dark"] .text-transparent.bg-clip-text {
+  --tw-gradient-from: #1a70ca var(--tw-gradient-from-position);
+  --tw-gradient-to: #0099a8 var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+html[data-theme="dark"] :is(.btn-secondary, .btn-destructive-outline) {
+  background-color: rgb(var(--neutral-50)) !important;
+  color: #f7fbff;
+  border-color: rgb(var(--neutral-500));
+}
+
+html[data-theme="dark"] .onboarding-cover {
+  background-color: rgb(var(--neutral-50)) !important;
+}
+
+html[data-theme="dark"] :is(
+  .mat-mdc-dialog-surface, .mat-mdc-menu-panel,
+  .mat-mdc-select-panel, .mat-mdc-card
+) {
+  background-color: rgb(var(--neutral-50));
+  color: #f7fbff;
+}
+
+html[data-theme="dark"] .mat-mdc-select-value,
+html[data-theme="dark"] .mat-mdc-select-min-line,
+html[data-theme="dark"] .mat-mdc-select-arrow,
+html[data-theme="dark"] .mat-mdc-paginator,
+html[data-theme="dark"] .mat-mdc-paginator-range-label,
+html[data-theme="dark"] .mat-mdc-paginator-page-size-label,
+html[data-theme="dark"] .mat-mdc-option .mdc-list-item__primary-text {
+  color: #f7fbff !important;
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] body :where(*) {
+  color: #fff !important;
+}
+
+html[data-theme="dark"] :is(.bg-red-50, .bg-red-100, .bg-error-50) {
+  background-color: #302333 !important;
+}
+
+html[data-theme="dark"] :is(
+  .bg-yellow-50, .bg-yellow-100,
+  .bg-amber-50, .bg-amber-100,
+  .bg-orange-50, .bg-orange-100, .bg-warning-50
+) {
+  background-color: #302c25 !important;
+}
+
+html[data-theme="dark"] .bg-success-50 {
+  background-color: #10333d !important;
+}
+
+html[data-theme="dark"] .bg-info-50 {
+  background-color: #102b49 !important;
+}
+
+html[data-theme="dark"] :is(.border-red-100, .border-red-200, .border-error-100) {
+  border-color: #704453 !important;
+}
+
+html[data-theme="dark"] :is(.border-yellow-200, .border-amber-200, .border-orange-200, .border-warning-100) {
+  border-color: #705d39 !important;
+}
+
+/* Paginación */
+html[data-theme="dark"] .mat-mdc-paginator {
+  --mat-paginator-container-background-color: rgb(var(--neutral-50));
+  --mat-paginator-container-text-color: #fff;
+  --mat-paginator-enabled-icon-color: #fff;
+  --mat-paginator-disabled-icon-color: #8498ab;
+  background-color: rgb(var(--neutral-50)) !important;
+  color: #fff !important;
+}
+
+html[data-theme="dark"] .mat-mdc-paginator-container {
+  background-color: rgb(var(--neutral-50)) !important;
+}
+
+html[data-theme="dark"] .mat-mdc-paginator .mat-mdc-icon-button {
+  color: var(--mat-paginator-enabled-icon-color) !important;
+}
+
+html[data-theme="dark"] .mat-mdc-paginator .mat-mdc-icon-button.mat-mdc-button-disabled {
+  color: var(--mat-paginator-disabled-icon-color) !important;
+}
+
+html[data-theme="dark"] .mat-mdc-paginator .mat-mdc-paginator-icon {
+  fill: currentColor !important;
+}
+
+/* Formularios */
+html[data-theme="dark"] .compact-field .mdc-notched-outline__leading,
+html[data-theme="dark"] .compact-field .mdc-notched-outline__notch,
+html[data-theme="dark"] .compact-field .mdc-notched-outline__trailing {
+  border-color: #38536a !important;
+}
+
+html[data-theme="dark"] .compact-field:focus-within .mdc-notched-outline__leading,
+html[data-theme="dark"] .compact-field:focus-within .mdc-notched-outline__notch,
+html[data-theme="dark"] .compact-field:focus-within .mdc-notched-outline__trailing {
+  border-color: #1a75bc !important;
+}
+
+html[data-theme="dark"] .mat-mdc-form-field .mdc-floating-label:not(.mdc-floating-label--float-above) {
+  color: rgb(var(--neutral-50)) !important;
+  transition: color 0.2s ease;
+}
+
+html[data-theme="dark"] .mat-mdc-form-field.mat-focused .mdc-floating-label,
+html[data-theme="dark"] .mat-mdc-form-field .mdc-floating-label--float-above {
+  color: #fff !important;
+}
+
+html[data-theme="dark"] .mat-mdc-form-field input::placeholder,
+html[data-theme="dark"] .mat-mdc-form-field textarea::placeholder {
+  color: rgb(var(--neutral-50)) !important;
+  opacity: 1;
+}
+
+html[data-theme="dark"] .mat-mdc-form-field.mat-focused input::placeholder,
+html[data-theme="dark"] .mat-mdc-form-field.mat-focused textarea::placeholder {
+  color: #fff !important;
+}
+
+html[data-theme="dark"] .mat-mdc-form-field input:focus::placeholder,
+html[data-theme="dark"] .mat-mdc-form-field textarea:focus::placeholder {
+  color: #fff !important;
+}
+
+html[data-theme="dark"] body input::placeholder,
+html[data-theme="dark"] body textarea::placeholder {
+  color: #a9bfd1 !important;
+  opacity: 1;
+}
+
+html[data-theme="dark"] body input:focus::placeholder,
+html[data-theme="dark"] body textarea:focus::placeholder {
+  color: #fff !important;
+}
+
+/* Calendario */
+html[data-theme="dark"] .mat-datepicker-content {
+  --mat-datepicker-toggle-icon-color: #fff;
+  --mat-datepicker-calendar-container-background-color: rgb(var(--neutral-50));
+  --mat-datepicker-calendar-container-text-color: #fff;
+  --mat-datepicker-calendar-header-text-color: #fff;
+  --mat-datepicker-calendar-header-divider-color: rgb(var(--neutral-400));
+  --mat-datepicker-calendar-body-label-text-color: #fff;
+  --mat-datepicker-calendar-period-button-text-color: #fff;
+  --mat-datepicker-calendar-period-button-icon-color: #fff;
+  --mat-datepicker-calendar-navigation-button-icon-color: #fff;
+  --mat-datepicker-calendar-date-text-color: #fff;
+  --mat-datepicker-calendar-date-disabled-state-text-color: #8498ab;
+  --mat-datepicker-calendar-date-today-outline-color: #1a75bc;
+  --mat-datepicker-calendar-date-selected-state-text-color: #fff;
+  --mat-datepicker-calendar-date-selected-state-background-color: #1a70ca;
+  --mat-datepicker-calendar-date-focus-state-background-color: rgb(26 112 202 / 22%);
+  --mat-datepicker-calendar-date-hover-state-background-color: rgb(26 112 202 / 22%);
+  background-color: rgb(var(--neutral-50)) !important;
+  color: #fff !important;
+}
+
+html[data-theme="dark"] .mat-calendar {
+  background-color: rgb(var(--neutral-50)) !important;
+  color: #fff !important;
+}
+
+html[data-theme="dark"] .mat-calendar-body-cell-content {
+  color: #fff !important;
+}
+
+html[data-theme="dark"] .mat-calendar-body-disabled .mat-calendar-body-cell-content {
+  color: #8498ab !important;
+}
+
+html[data-theme="dark"] .mat-datepicker-content .mat-calendar-table-header,
+html[data-theme="dark"] .mat-datepicker-content .mat-calendar-table-header th,
+html[data-theme="dark"] .mat-datepicker-content .mat-calendar-table-header th abbr {
+  color: #fff !important;
+  background-color: rgb(var(--neutral-50)) !important;
+}
+
+html[data-theme="dark"] .mat-datepicker-content .mat-calendar-table-header-divider {
+  background-color: rgb(var(--neutral-400)) !important;
+  border-color: rgb(var(--neutral-400)) !important;
+}
+
+/* Navegación y gestión de clientes */
+html[data-theme="dark"] app-navigation .nav-item-selected {
+  background: linear-gradient(105deg, #1456b4, #1063a5);
+  color: white;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] app-dashboard-layout nav .sidebar-footer .theme-switch {
+  border: 1px solid #00bcff;
+  background: #0b2745;
+  box-shadow: 0 0 18px #009fff24;
+}
+
+html[data-theme="dark"] app-dashboard-layout nav .sidebar-footer .theme-switch__track--active {
+  background: #009ce8;
+}
+
+html[data-theme="dark"] app-user-area .bg-primary-500 {
+  background: #103961;
+  border-radius: 8px;
+}
+
+html[data-theme="dark"] app-user-area .bg-primary-500:hover {
+  background: #14518a;
+}
+
+html[data-theme="dark"] app-client-page {
+  --client-line: #365065;
+  --client-accent: linear-gradient(110deg, #1559bf, #008698);
+}
+
+html[data-theme="dark"] app-client-page > section {
+  background: #081421;
+  padding-top: 1.5rem;
+}
+
+html[data-theme="dark"] app-client-page .client-header {
+  border: 1px solid #4086ad;
+  border-radius: 20px;
+  background: var(--client-accent);
+}
+
+html[data-theme="dark"] app-client-page .client-header > div {
+  background: transparent;
+  border: none;
+  padding-block: 1.125rem;
+}
+
+html[data-theme="dark"] app-client-page .client-header .animate-pulse {
+  animation: none;
+  background: #2082dd !important;
+  border-radius: 18px;
+}
+
+html[data-theme="dark"] app-client-page .client-header h3 {
+  font-weight: 400;
+  letter-spacing: normal;
+  margin: 0;
+}
+
+html[data-theme="dark"] app-client-page .client-header button {
+  background: #1298c7 !important;
+  border-radius: 15px;
+}
+
+html[data-theme="dark"] app-client-page .client-header button:hover {
+  background: #087ba8 !important;
+}
+
+html[data-theme="dark"] .filtered-results > :is(:first-child, .overflow-hidden) {
+  border-color: var(--client-line, #365065) !important;
+  background: #0e1d2b;
+}
+
+html[data-theme="dark"] app-client-page .filtered-results > :first-child {
+  padding-block: 1.125rem;
+  background: linear-gradient(160deg, #162737, #11202f);
+}
+
+html[data-theme="dark"] app-client-page app-filter-bar :is(input, app-filter-select) {
+  background: transparent !important;
+  border-color: #8298ab;
+  color: white;
+}
+
+html[data-theme="dark"] app-client-page app-table :is(table, tr, td) {
+  background: transparent;
+  color: #f5f9ff;
+  border-color: var(--client-line) !important;
+}
+
+html[data-theme="dark"] app-client-page app-table th {
+  background: var(--client-accent);
+  color: white;
+}
+
+html[data-theme="dark"] app-client-page app-table tbody tr:hover td {
+  background: #172f44;
+}
+
+html[data-theme="dark"] app-client-page app-table td .w-12.h-12 {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: none;
+}
+
+html[data-theme="dark"] app-client-page app-table td .bg-gradient-to-br {
+  background: linear-gradient(120deg, #1074be, #00899d);
+}
+
+html[data-theme="dark"] app-client-page app-table .overflow-auto {
+  scrollbar-color: #788896 #192b3a;
+}
+
+html[data-theme="dark"] app-client-page app-table mat-paginator.mat-mdc-paginator {
+  background: #112130 !important;
+  border-color: var(--client-line) !important;
+}
+
+@media (max-width: 1100px) {
+  html[data-theme="dark"] app-client-page .client-header .justify-between,
+  html[data-theme="dark"] app-client-page .client-header .space-x-3 {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  html[data-theme="dark"] app-client-page .client-header button {
+    margin: 0;
+  }
+
+  html[data-theme="dark"] app-client-page .client-header h3 {
+    font-size: 1.75rem !important;
+  }
+}
+
+html[data-theme="dark"] app-client-page app-table .bg-error-50 {
+  background: #41232e !important;
+  color: #ffb3b8 !important;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+}
+
+/* Angular Material muestra las opciones fuera del diálogo de ejercicios. */
+html[data-theme="dark"] .exercise-options:is(.mat-mdc-autocomplete-panel, .mat-mdc-select-panel) {
+  background-color: rgb(var(--neutral-50));
+  border: 1px solid rgb(var(--neutral-500));
+  scrollbar-color: #788896 #11263a;
+}
+
+html[data-theme="dark"] .exercise-options .mat-mdc-option[aria-selected="true"] {
+  background-color: #16446b;
+}
+
+html[data-theme="dark"] .exercise-options .mat-mdc-option:is(:hover, .mat-mdc-option-active) {
+  background-color: #145c99;
+}
+
+/* Etiquetas compartidas de categorías y estados */
+html[data-theme="dark"] app-badge > span.inline-flex {
+  background-color: var(--badge-bg, #34475f) !important;
+  color: var(--badge-fg, #e0edff) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
+}
+
+html[data-theme="dark"] app-badge > span > i {
+  color: inherit !important;
+}
+
+html[data-theme="dark"] app-badge .bg-success-50 {
+  --badge-bg: #115444;
+  --badge-fg: #91ffcf;
+}
+
+html[data-theme="dark"] app-badge .bg-error-50 {
+  --badge-bg: #682e3b;
+  --badge-fg: #ffc2c5;
+}
+
+html[data-theme="dark"] app-badge .bg-info-50 {
+  --badge-bg: #103d58;
+  --badge-fg: #87d9ff;
+}
+
+html[data-theme="dark"] app-badge .bg-pink-100 {
+  --badge-bg: #50243f;
+  --badge-fg: #ffacd6;
+}
+
+html[data-theme="dark"] app-badge .bg-warning-50 {
+  --badge-bg: #593e16;
+  --badge-fg: #ffdf92;
+}
+
+html[data-theme="dark"] app-badge .bg-primary-100 {
+  --badge-bg: #233f76;
+  --badge-fg: #bcd8ff;
+}

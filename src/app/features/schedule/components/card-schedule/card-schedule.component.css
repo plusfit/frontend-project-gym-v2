@@ -1,0 +1,14 @@
+:host-context(html[data-theme="dark"]) .schedule-hour-card.from-red-100 {
+  background-image: linear-gradient(135deg, #15263a, #1b2b40) !important;
+  border-color: #704453 !important;
+}
+
+:host-context(html[data-theme="dark"]) .schedule-hour-card.from-yellow-100 {
+  background-image: linear-gradient(135deg, #17283b, #1c3043) !important;
+  border-color: #705d39 !important;
+}
+
+:host-context(html[data-theme="dark"]) .schedule-hour-card.from-green-100 {
+  background-image: linear-gradient(135deg, #102d3a, #153744) !important;
+  border-color: #2d6671 !important;
+}

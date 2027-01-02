@@ -48,7 +48,7 @@
 
     <!-- Filter and Table Section -->
     <div
-      class="bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden"
+      class="filtered-results bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden"
     >
       <!-- Filter Section -->
       <div
@@ -173,7 +173,7 @@
       </div>
 
       <!-- Table Section -->
-      <ng-template #tableSection>
+      <ng-template #tableSection><div class="overflow-hidden">
         <ng-container
           *ngIf="{
             feedbacks: (feedbacks$ | async) || [],
@@ -372,7 +372,7 @@
             </mat-paginator>
           </div>
         </ng-container>
-      </ng-template>
+      </div></ng-template>
     </div>
   </div>
 </section>

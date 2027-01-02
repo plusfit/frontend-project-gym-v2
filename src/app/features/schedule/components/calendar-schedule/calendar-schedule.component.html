@@ -63,7 +63,7 @@
                             </span>
                             <div class="flex items-center space-x-2">
                               <span 
-                                class="text-sm px-2 py-1 rounded-full font-medium"
+                                class="day-status-badge text-sm px-2 py-1 rounded-full font-medium"
                                 [class]="getDayStatusClass(day.day, disabledDays)"
                               >
                                 {{ getDayStatusText(day.day, disabledDays) }}
@@ -79,7 +79,7 @@
                               </span>
                               <mat-slide-toggle
                                 [checked]="!isDayDisabled(day.day, disabledDays)"
-                                (change)="toggleDayStatus(day.day)"
+                                (toggleChange)="toggleDayStatus(day.day)"
                                 [matTooltip]="isDayDisabled(day.day, disabledDays) ? 'Habilitar día para agendamiento' : 'Deshabilitar día para agendamiento'"
                                 color="primary"
                                 (click)="$event.stopPropagation()"
