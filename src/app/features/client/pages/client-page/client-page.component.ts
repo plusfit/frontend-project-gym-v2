@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { FormControl } from "@angular/forms";
 import { MatPaginator, PageEvent } from "@angular/material/paginator";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router } from "@angular/router";
 import { EClientRole } from "@core/enums/client-role.enum";
 import {
   AddAvailableDays,
@@ -70,6 +70,7 @@ export class ClientPageComponent implements OnInit, OnDestroy {
     private store: Store,
     private actions: Actions,
     private router: Router,
+    private route: ActivatedRoute,
     private dialog: MatDialog,
     private snackbar: SnackBarService,
   ) { }
@@ -81,13 +82,16 @@ export class ClientPageComponent implements OnInit, OnDestroy {
     this.clients = this.store.select(ClientsState.getClients);
     this.loading = this.store.select(ClientsState.isLoading);
     this.total = this.store.select(ClientsState.getTotal);
+    const overdue =
+      this.isAdmin && this.route.snapshot.queryParamMap.get("overdue") === "true";
+    if (overdue) this.filterControl.setValue("overdue", { emitEvent: false });
     this.filterValues = {
       page: 1,
       pageSize: this.pageSize,
       searchQ: "",
       withoutPlan: false,
       disabled: false,
-      overdue: false,
+      overdue,
       role: EClientRole.CLIENT,
     };
     this.store.dispatch(new GetClients(this.filterValues));

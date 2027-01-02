@@ -3,7 +3,7 @@ import { EventEmitter } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
-import { Router } from "@angular/router";
+import { ActivatedRoute, Router, convertToParamMap } from "@angular/router";
 import { EClientRole } from "@core/enums/client-role.enum";
 import { SnackBarService } from "@core/services/snackbar.service";
 import { UtilsService } from "@core/services/utils.service";
@@ -105,6 +105,10 @@ describe("ClientPageComponent role-based payment and staff management controls",
         { provide: MatDialog, useValue: dialogSpy },
         { provide: SnackBarService, useValue: snackbarSpy },
         { provide: Router, useValue: routerSpy },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap({}) } },
+        },
         { provide: AuthService, useValue: authServiceSpy },
         { provide: UtilsService, useValue: utilsSpy },
         { provide: ClientService, useValue: {} },

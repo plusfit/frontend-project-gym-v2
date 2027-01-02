@@ -1,3 +1,25 @@
+const colors = require('tailwindcss/colors');
+
+// Mantener los valores originales de las escalas personalizadas.
+function colorValue(name, shade) {
+  const variable = '--' + name + '-' + shade;
+  if (['primary', 'neutral', 'gray'].includes(name)) {
+    return 'rgb(var(' + variable + ') / <alpha-value>)';
+  }
+
+  // En modo claro, usar directamente la paleta de Tailwind.
+  const rgb = colors[name][shade].slice(1).match(/../g).map(hex => parseInt(hex, 16));
+  return 'rgb(var(' + variable + ', ' + rgb.join(' ') + ') / <alpha-value>)';
+}
+
+const cssColors = (name, shades) =>
+  Object.fromEntries(
+    shades.map((shade) => [
+      shade,
+      colorValue(name, shade),
+    ]),
+  );
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./src/**/*.{html,ts}'],
@@ -9,34 +31,21 @@ module.exports = {
         apexPro: ['ApexPro'],
       },
       colors: {
-        primary: {
-          100: '#66afe3',
-          200: '#3394da',
-          300: '#1c98ed', //color que fede mando
-          400: '#1a8ae0',
-          500: '#1976d2',
-          600: '#1565c0',
-        },
+        primary: cssColors('primary', [100, 200, 300, 400, 500, 600]),
         secondary: {
           100: '#f9e44b',
           200: '#F5D21C',
           300: '#e5b90d',
           400: '#d9a136',
         },
-        neutral: {
-          50: '#FFFFFF',
-          100: '#FCFCFD',
-          200: '#F8FAFC',
-          300: '#EEF2F6',
-          400: '#E3E8EF',
-          500: '#CDD5DF',
-          600: '#9AA4B2',
-          700: '#697586',
-          800: '#4B5565',
-          900: '#352E0E',
-          1000: '#2A2929',
-          1100: '#121926'
-        },
+        neutral: cssColors('neutral', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100]),
+        gray: cssColors('gray', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
+        blue: cssColors('blue', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
+        cyan: cssColors('cyan', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
+        green: cssColors('green', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
+        emerald: cssColors('emerald', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
+        teal: cssColors('teal', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
+        indigo: cssColors('indigo', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
         success: {
           50: '#F2FFFA',
           100: '#00A05A',

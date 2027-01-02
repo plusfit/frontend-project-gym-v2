@@ -1,3 +1,4 @@
+import { financeGuard } from "@core/guards/finance.guard";
 import { Routes } from "@angular/router";
 import { DashboardLayoutComponent } from "@core/components/dashboard-layout/dashboard-layout.component";
 import { adminOnlyGuard } from "@core/guards/admin-only.guard";
@@ -99,11 +100,12 @@ export const routes: Routes = [
         component: PlansPageComponent,
       },
       {
-        path: "planes/:id",
+        path: "planes/crear",
+        canActivate: [financeGuard],
         component: AddEditPlanComponent,
       },
       {
-        path: "planes/crear",
+        path: "planes/:id",
         component: AddEditPlanComponent,
       },
       {

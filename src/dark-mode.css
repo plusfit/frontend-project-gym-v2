@@ -569,3 +569,21 @@ html[data-theme="dark"] app-badge .bg-primary-100 {
   --badge-bg: #233f76;
   --badge-fg: #bcd8ff;
 }
+
+/* Pestañas de Angular Material en edición y detalle de clientes */
+html[data-theme="dark"] :is(.mat-mdc-tab, .mat-mdc-tab-link) .mdc-tab__text-label {
+  color: #f5f9ff !important;
+}
+
+html[data-theme="dark"] :is(.mat-mdc-tab, .mat-mdc-tab-link):not(.mdc-tab--disabled):is(:hover, :focus-visible) {
+  background-color: #1c3b57 !important;
+  border-radius: 8px;
+}
+
+html[data-theme="dark"] :is(.mat-mdc-tab, .mat-mdc-tab-link).mdc-tab--active:not(.mdc-tab--disabled) {
+  background-color: #075da2 !important;
+}
+
+html[data-theme="dark"] .mat-mdc-tab.mdc-tab--active .mdc-tab-indicator__content--underline {
+  border-color: #52dcff !important;
+}

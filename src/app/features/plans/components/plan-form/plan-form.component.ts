@@ -1,3 +1,4 @@
+import { financeAccess } from "@core/guards/finance.guard";
 import { Component, input, InputSignal, OnChanges, OnDestroy, OnInit } from "@angular/core";
 import {
   FormBuilder,
@@ -41,6 +42,7 @@ import { AutocompleteComponent } from "@shared/components/autocomplete/autocompl
   ],
 })
 export class PlanFormComponent implements OnInit, OnDestroy, OnChanges {
+  readonly canViewFinances = financeAccess();
   isEdit: InputSignal<boolean> = input<boolean>(false);
   id: InputSignal<string> = input<string>("");
   routines: InputSignal<Routine[]> = input<Routine[]>([]);
@@ -112,7 +114,7 @@ export class PlanFormComponent implements OnInit, OnDestroy, OnChanges {
         maxAge: ["", [Validators.min(0), Validators.max(100)]],
         includesCoach: [false],
         days: ["", [Validators.required, Validators.min(1), Validators.max(7)]],
-        price: ["", [Validators.required, Validators.min(0)]],
+        price: [{ value: "", disabled: !this.canViewFinances() }, [Validators.required, Validators.min(0)]],
         defaultRoutine: ["", [Validators.required]],
       },
       { validators: [this.ageRangeValidator, this.injuryTypeValidator] },
@@ -184,6 +186,7 @@ export class PlanFormComponent implements OnInit, OnDestroy, OnChanges {
       defaultRoutine: this.selectedRoutine?._id,
     };
 
+    if (!this.canViewFinances()) delete payload.price;
     if (payload.goal !== PlanGoal.INJURY_RECOVERY) {
       delete payload.injuryType;
     }
